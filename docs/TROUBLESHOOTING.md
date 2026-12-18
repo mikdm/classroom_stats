@@ -55,7 +55,7 @@ Seguire [Installazione](INSTALLATION.md) se il progetto non è ancora operativo.
 - Le API e i servizi Apps Script applicano quote e limiti di esecuzione. Fare riferimento alle [quote aggiornate di Google](https://developers.google.com/apps-script/guides/services/quotas), poiché possono variare.
 - Se si verifica un errore temporaneo, lo script tenta nuovamente la richiesta fino al limite previsto. Gli errori persistenti richiedono un intervento.
 - Evitare esecuzioni concorrenti sullo stesso documento.
-- Il filtro per date riduce la quantità di dati elaborati e riportati, ma non elimina il recupero API complessivo delle consegne del corso nella versione corrente.
+- Filtri molto selettivi possono attivare il recupero mirato delle consegne; filtri ampi mantengono il recupero complessivo. Il riepilogo di aggiornamento riporta strategia, richieste Classroom, retry, pagine, record ricevuti e durata. Confrontare classi e filtri identici; vedere [Performance](PERFORMANCE.md).
 
 ## Diagnostica
 

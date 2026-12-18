@@ -52,6 +52,8 @@ Il progetto supporta la gestione di più classi all'interno di un unico foglio d
 - **Report delle consegne mancanti:** elenco centralizzato delle attività da regolarizzare, con scadenze e collegamenti diretti a Classroom.
 - **Notifiche personalizzate:** creazione di bozze Gmail o invio diretto, previa conferma, agli studenti con una percentuale di consegna inferiore a una soglia configurabile. L'associazione tra report, consegne e destinatari avviene tramite ID univoco dello studente; l'email viene verificata in Classroom prima dell'operazione.
 - **Interfaccia integrata:** menu personalizzato all'interno di Google Sheets, utilizzabile senza modificare il codice.
+- **Ottimizzazione delle richieste API:** recupero complessivo o mirato delle consegne in base ai filtri, esclusione dei campi allegato non necessari, lettura di Config in blocco e nessuna verifica destinatari superflua.
+- **Diagnostica delle prestazioni:** nel riepilogo di aggiornamento sono mostrati strategia, richieste Classroom, retry, pagine, record ricevuti e durata.
 - **Gestione degli errori:** paginazione delle richieste API, nuovi tentativi in caso di errori temporanei e controllo della quota email.
 
 <a name="screenshot"></a>
@@ -167,7 +169,7 @@ Attraverso il menu personalizzato **Classroom Statistiche** è possibile:
 | [code.gs](./code.gs) | Script principale con menu, configurazione, statistiche, report e notifiche |
 | [appsscript.json](./appsscript.json) | Manifest Google Apps Script |
 | [.gitignore](./.gitignore) | Regole per escludere configurazioni locali, credenziali e cartelle riservate |
-| [Test automatici](./tests/email-id.test.cjs) | 30 verifiche locali di scadenze, allegati, ID, anti-duplicati, migrazione e sicurezza delle notifiche con servizi Google simulati |
+| [Test automatici](./tests/email-id.test.cjs) | 40 verifiche locali di scadenze, allegati, ID, anti-duplicati, migrazione, strategia API, paginazione e sicurezza delle notifiche con servizi Google simulati |
 | [Workflow CI](./.github/workflows/tests.yml) | Configurazione per eseguire i test in GitHub Actions dopo push, pull request o avvio manuale |
 
 <a name="documentazione"></a>
@@ -186,6 +188,7 @@ La documentazione tecnica e operativa del progetto è organizzata nella cartella
 | [Troubleshooting](./docs/TROUBLESHOOTING.md) | Risoluzione dei problemi più comuni |
 | [Privacy](./docs/PRIVACY.md) | Gestione e protezione dei dati |
 | [FAQ](./docs/FAQ.md) | Domande frequenti |
+| [Performance](./docs/PERFORMANCE.md) | Ottimizzazione API, misurazioni e benchmark simulato |
 
 <a name="sviluppo"></a>
 

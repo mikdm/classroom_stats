@@ -16,7 +16,7 @@ Google Classroom Statistics elabora dati di contesto scolastico. Questa pagina d
 | Collegamenti alle attività e alle consegne | Permettere la verifica dei lavori su Classroom |
 | Contenuto dei promemoria | Inviare o preparare comunicazioni didattiche individuali |
 
-Il codice richiede attraverso le API le informazioni sugli allegati, ma utilizza la presenza o assenza di elementi nell'array; non esegue esplicitamente download dei file allegati. Non richiede campi relativi ai voti e non modifica i voti o gli stati di consegna.
+Il codice richiede attraverso le API le informazioni sugli allegati solo se almeno un compito nella richiesta ne richiede la verifica; utilizza la presenza o assenza di elementi nell'array; non esegue esplicitamente download dei file allegati. Non richiede campi relativi ai voti e non modifica i voti o gli stati di consegna.
 
 ## 2. Flusso e conservazione
 
@@ -82,3 +82,5 @@ Il file .gitignore aiuta a prevenire il caricamento accidentale di percorsi escl
 - [Autorizzazioni Apps Script](https://developers.google.com/apps-script/guides/services/authorization)
 
 Valutare insieme all'istituto le ulteriori misure necessarie prima dell'utilizzo con dati reali.
+
+L'aggiornamento delle prestazioni non introduce cache persistenti dei dati Classroom o nuovi permessi. I contatori diagnostici aggiunti sono aggregati e non contengono nomi, ID o indirizzi degli studenti. I log di errore preesistenti restano soggetti alle cautele sopra indicate.

@@ -2,7 +2,7 @@
 
 [← Torna al README](../README.md) · [Architettura](ARCHITECTURE.md) · [Risoluzione dei problemi](TROUBLESHOOTING.md)
 
-Questa pagina descrive le interfacce usate dal sorgente originale. Non si tratta di una API HTTP pubblica del progetto: le funzioni sono eseguite nel contesto di un foglio Google Sheets e utilizzano i servizi Google.
+Questa pagina descrive le interfacce usate dal sorgente aggiornato. Non si tratta di una API HTTP pubblica del progetto: le funzioni sono eseguite nel contesto di un foglio Google Sheets e utilizzano i servizi Google.
 
 ## 1. Google Classroom API v1
 
@@ -15,11 +15,11 @@ Il simbolo `Classroom` è fornito dal servizio avanzato abilitato nel progetto A
 | `Classroom.Courses.Students.list(courseId, params)` | ID corso, pageSize: 100 | students(userId, profile.name.fullName/givenName/familyName, profile.emailAddress) |
 | `Classroom.Courses.Topics.list(courseId, params)` | ID corso, pageSize: 100 | topic(topicId, name) |
 | `Classroom.Courses.CourseWork.list(courseId, params)` | courseWorkStates: PUBLISHED, pageSize: 100 | courseWork(id, title, workType, topicId, dueDate, dueTime, creationTime, alternateLink) |
-| `Classroom.Courses.CourseWork.StudentSubmissions.list(courseId, '-', params)` | ID corso, tutti i lavori, pageSize: 100 | studentSubmissions(courseWorkId, userId, state, late, assignmentSubmission.attachments, alternateLink) |
+| `Classroom.Courses.CourseWork.StudentSubmissions.list(courseId, workId, params)` | ID corso, workId specifico o '-', pageSize: 100 | studentSubmissions(courseWorkId, userId, state, late, alternateLink, assignmentSubmission.attachments solo se necessario) |
 
-Per le funzioni di notifica, Students.list viene richiamata nuovamente sulla classe identificata dal metadato, con proiezione `students(userId,profile(emailAddress)),nextPageToken`. L'indirizzo salvato in Dettaglio_Mancanti non è più la fonte del destinatario.
+Per le funzioni di notifica con almeno una nuova attività registrabile, Students.list viene richiamata nuovamente sulla classe identificata dal metadato, con proiezione `students(userId,profile(emailAddress)),nextPageToken`. L'indirizzo salvato in Dettaglio_Mancanti non è più la fonte del destinatario.
 
-Per le liste, lo script include nextPageToken nella selezione fields. Il parametro `'-'` di StudentSubmissions.list permette di richiedere i record di tutti i lavori del corso. Nello script il filtraggio rispetto ai compiti selezionati avviene successivamente in memoria.
+Per le liste, lo script include nextPageToken nella selezione fields. Il parametro `'-'` di StudentSubmissions.list permette di richiedere i record di tutti i lavori del corso. La modalità MIRATA usa invece l'ID del singolo lavoro selezionato. Entrambe filtrano i record in memoria per sicurezza. Vedere [Performance](PERFORMANCE.md).
 
 Le chiamate Classroom del codice sono di lettura: non cambiano lo stato dei compiti degli studenti né assegnano voti.
 
@@ -80,8 +80,10 @@ Il suffisso `_` indica una convenzione di denominazione per le funzioni di suppo
 
 | Funzione | Parametri / risultato |
 |---|---|
-| `fetchAllPages_(apiFn, listKey, baseParams, descrizione)` | Accumula e restituisce un array da tutte le pagine API. |
-| `chiamataConRetry_(fn, descrizione, maxTentativi = 4)` | Esegue fn, restituisce la risposta o genera un errore descrittivo. |
+| `fetchAllPages_(apiFn, listKey, baseParams, descrizione, metriche)` | Accumula e restituisce un array da tutte le pagine API. |
+| `chiamataConRetry_(fn, descrizione, maxTentativi = 4, metriche)` | Esegue fn, restituisce la risposta o genera un errore descrittivo. |
+| `scegliStrategiaConsegne_(totaleCompiti, selezionati, studenti)` | Sceglie fra NESSUNA, MIRATA e COMPLESSIVA usando una stima prudente delle pagine. |
+| `acquisisciConsegneOttimizzate_(courseId, totaleCompiti, compiti, studenti, regole, metriche)` | Esegue la strategia scelta, limitando campi e record; restituisce strategia, consegne e numero record ricevuti. |
 | `scriviFoglioStatistiche_(ss, tz, courseId, nomeCorsoCompleto, cfg, listaStudenti, compitiFiltrati, reportId, oraRiferimento)` | Scrive il report e restituisce {sheet, creata}. |
 | `scriviFoglioMancanti_(ss, tz, courseId, dettaglioMancantiClasse)` | Ricostruisce il report centralizzato, preservando per ID le righe degli altri corsi nel formato previsto. |
 

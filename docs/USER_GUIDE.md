@@ -126,3 +126,7 @@ Il foglio Registro_Notifiche viene creato alla prima notifica. Per ciascuna atti
 Tutti questi stati impediscono una nuova notifica per la stessa attività. Se hai creato una bozza, apri e invia quella bozza in Gmail: il menu non creerà o invierà una seconda copia. Per esiti incerti verificare manualmente Gmail e il registro; non eliminare righe per forzare un reinvio senza accertamenti.
 
 La protezione vale nel documento e per le attività registrate dalla nuova versione. Copie di altri documenti, registri alterati, azioni Gmail manuali e notifiche anteriori alla migrazione non sono automaticamente riconciliati.
+
+## Diagnostica delle prestazioni
+
+Al completamento della voce 4 compare un riepilogo con richieste Classroom (incluse ripetizioni), retry, pagine, consegne ricevute, strategia MIRATA o COMPLESSIVA e durata in secondi. Non occorre scegliere la strategia manualmente. Le statistiche e le notifiche mantengono le stesse regole.

@@ -17,9 +17,9 @@ flowchart TD
     F --> H[Selezione studenti sotto soglia]
     G --> H
     B --> H
-    H --> V[Verifica email per ID in Classroom]
-    V --> R[Controllo Registro Notifiche]
-    R --> P[Lock e prenotazione prima di Gmail]
+    H --> R[Controllo Registro Notifiche]
+    R --> V[Verifica email per ID se nuovi promemoria]
+    V --> P[Lock e nuovo controllo registro prima di Gmail]
     P --> I{Modalità}
     I -->|Bozza| J[Gmail - bozza]
     I -->|Invio e conferma| K[Gmail - email]
@@ -39,16 +39,16 @@ flowchart TD
 ## Pipeline di una classe
 
 1. Lettura di Config e controllo dell'intervallo temporale.
-2. Recupero informazioni sul corso, studenti e argomenti.
-3. Recupero di CourseWork pubblicati.
-4. Applicazione dei filtri per topic e date.
-5. Recupero delle consegne del corso (parametro corso/lavoro `'-'` per la lista complessiva dei lavori).
+2. Recupero informazioni del corso e CourseWork pubblicati; verifica delle regole B13/B14.
+3. Recupero dei topic solo se necessario, applicazione dei filtri per topic e date.
+4. Se esistono lavori selezionati, recupero degli studenti.
+5. Recupero delle consegne: strategia complessiva con `'-'` oppure per ID dei lavori selezionati; allegati solo se necessari.
 6. Collegamento dei record con le mappe in memoria indicizzate da ID studente e ID lavoro.
 7. Classificazione di ogni record e aggiornamento dei contatori.
 8. Scrittura delle tabelle, formule, formattazione e grafico nel report.
 9. Aggiornamento delle righe di Dettaglio_Mancanti della classe.
 
-Le liste API vengono ottenute in pagine fino all'esaurimento di nextPageToken. Il valore pageSize richiesto è 100. Le risposte utilizzano proiezioni `fields` per limitare i dati acquisiti.
+Le liste API vengono ottenute in pagine fino all'esaurimento di nextPageToken. Il valore pageSize richiesto è 100. Le risposte utilizzano proiezioni `fields` per limitare i dati acquisiti. La scelta della strategia è una stima, non una garanzia sulle pagine del server. Per criteri e misurazioni consultare [Performance](PERFORMANCE.md).
 
 ## Modello dei dati
 
@@ -92,7 +92,7 @@ Il totale per studente aumenta per ogni record associato, anche quando lo stato 
 
 La scheda di classe attiva, se riconosciuta come report, ha precedenza; altrimenti si cerca quella del corso selezionato in Config. Il numero di studenti viene letto da A3. I valori sono poi letti dalla tabella studenti, mentre i dettagli provengono da Dettaglio_Mancanti e gli indirizzi sono acquisiti direttamente dall’elenco attuale di Classroom.
 
-La selezione usa la percentuale di consegna sui soli lavori scaduti, strettamente inferiore alla soglia, ed esclude attività aperte o senza scadenza certa. La colonna tecnica J contiene gli ID testuali ed è inclusa nel filtro A:P. Il dettaglio delle attività viene associato tramite ID del corso e ID studente. `preparaStudentiSottoSogliaPerId_` verifica struttura, contatori e corrispondenza tra le due schede. In caso di incoerenza, l'operazione viene bloccata. Una nuova chiamata Students.list recupera l'elenco attuale e `associaEmailPerId_` associa gli indirizzi usando solo gli ID. Gli indirizzi ambigui, assenti o riferiti a studenti non più presenti vengono esclusi. Le email vengono composte in testo semplice e HTML e destinate individualmente agli indirizzi verificati.
+La selezione usa la percentuale di consegna sui soli lavori scaduti, strettamente inferiore alla soglia, ed esclude attività aperte o senza scadenza certa. La colonna tecnica J contiene gli ID testuali ed è inclusa nel filtro A:P. Il dettaglio delle attività viene associato tramite ID del corso e ID studente. `preparaStudentiSottoSogliaPerId_` verifica struttura, contatori e corrispondenza tra le due schede. In caso di incoerenza, l'operazione viene bloccata. Se il registro indica almeno un nuovo promemoria, una nuova chiamata paginata Students.list recupera l'elenco attuale e `associaEmailPerId_` associa gli indirizzi usando solo gli ID. Gli indirizzi ambigui, assenti o riferiti a studenti non più presenti vengono esclusi. Le email vengono composte in testo semplice e HTML e destinate individualmente agli indirizzi verificati.
 
 ## Affidabilità e confini
 

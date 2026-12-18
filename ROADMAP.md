@@ -13,7 +13,7 @@
 - [x] Integrazione Gmail
 - [x] Menu personalizzato
 
-## 🔧 v1.1.0 — Affidabilità e ottimizzazione
+## 🔧 v1.1.0 — Affidabilità
 
 - [x] Identificazione degli studenti tramite ID univoco
   - Associazione dei report, delle consegne e delle email tramite ID.
@@ -25,15 +25,30 @@
   - Config!B13/B14: NO, SI e SOLO ELENCATI.
 - [x] Prevenzione degli invii email duplicati
   - Registro persistente per compito, lock e gestione degli esiti incerti.
-- [ ] Ottimizzazione delle chiamate API
-- [ ] Suddivisione del codice in moduli
 - [x] Introduzione di test automatici
   - [x] 30 test locali su associazione ID, classificazione scadenze, allegati, anti-duplicati, migrazione, scrittura report e flusso email.
   - [x] Configurazione del workflow GitHub Actions (esecuzione remota da verificare dopo il push).
   - [ ] Estensione della copertura alle restanti funzionalità e casi di integrazione.
   - [ ] Collaudo nell'ambiente Classroom reale.
 
-## 📊 v1.2.0 — Advanced Analytics
+## ⚡ v1.2.0 — Performance (versione proposta)
+
+- [x] Ottimizzazione delle chiamate API
+  - [x] Scelta automatica tra recupero complessivo e mirato dei soli compiti filtrati.
+  - [x] Proiezione dei campi in base alle regole sugli allegati.
+  - [x] Nessuna nuova richiesta per i destinatari quando non ci sono promemoria nuovi.
+  - [x] Lettura in blocco di Config ed eliminazione delle riscritture inutili.
+  - [x] Diagnostica: richieste, pagine, retry, record ricevuti e durata.
+  - [x] Suite estesa a 40 test locali; confronto simulato fra le strategie.
+  - [ ] Benchmark su classi reali e verifica di GitHub Actions dopo il push.
+
+## 🛠️ Evoluzioni tecniche (versione da definire)
+
+- [ ] Suddivisione del codice in moduli
+  - [ ] Generazione automatica di un file code.gs unico per l'utente finale.
+  - [ ] Build verificabile in Visual Studio Code e GitHub Actions.
+
+## 📊 Advanced Analytics (versione da definire)
 
 - [ ] Dashboard generale multi-classe
 - [ ] Aggiornamento programmato delle statistiche
@@ -56,4 +71,4 @@
 > La roadmap rappresenta la direzione futura del progetto.
 > Le funzionalità e le priorità potranno variare nel tempo.
 > Le voci spuntate indicano funzionalità implementate; la pubblicazione
-> della v1.1.0 resta subordinata al collaudo nel proprio ambiente.
+> di ciascuna nuova versione resta subordinata al collaudo nel proprio ambiente.

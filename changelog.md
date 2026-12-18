@@ -5,7 +5,32 @@ Tutte le modifiche significative al progetto saranno documentate in questo file.
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/)
 e le versioni seguiranno, ove applicabile, il [Versionamento Semantico](https://semver.org/lang/it/).
 
-## [Non pubblicato]
+## [Non pubblicato] - Performance (v1.2.0 proposta)
+
+### Aggiunto
+
+- Strategia adattiva delle richieste Classroom: lista complessiva oppure lista per singolo compito quando i filtri rendono il recupero mirato conveniente secondo una stima prudente.
+- Diagnostica aggregata della generazione: conteggio richieste Classroom, retry, pagine, record di consegna ricevuti, strategia e durata.
+- Protezione da token di paginazione ripetuti.
+- Suite estesa da 30 a 40 test locali, inclusi confronto delle strategie, paginazione, proiezioni, retry e letture in blocco.
+
+### Cambiato
+
+- I campi degli allegati sono richiesti soltanto quando necessari per i compiti selezionati.
+- Recupero dei compiti prima degli studenti; nessuna richiesta di studenti o consegne se non esistono compiti nel filtro.
+- Evitato il recupero dei topic quando nessun compito ha topic o il filtro richiede soltanto attività senza argomento.
+- Il registro delle notifiche viene consultato prima della verifica degli indirizzi: nessuna interrogazione Classroom se tutti i promemoria sono già registrati. I nuovi destinatari sono comunque verificati sul registro studenti attuale; controllo finale e lock invariati.
+- Config viene letto in blocco e non viene riscritto a ogni esecuzione se già migrato.
+
+### Compatibilità e verifica
+
+- Nessuna modifica al manifest, alla licenza, al menu, ai parametri Config, al formato delle schede o al registro notifiche.
+- Nessuna cache persistente dei dati Classroom; ogni nuova generazione consulta dati attuali.
+- File unico code.gs mantenuto; nessun Node.js necessario per gli utenti finali.
+- 40 test superati in locale con servizi simulati. Prestazioni reali e CI remota da verificare.
+- La data di release va aggiunta dopo la pubblicazione effettiva.
+
+## [1.1.0] - Affidabilità (contenuti cumulativi)
 
 ### Aggiunto
 
@@ -16,6 +41,9 @@ e le versioni seguiranno, ove applicabile, il [Versionamento Semantico](https://
 - Verifica di coerenza tra ID di generazione, scadenze, contatori e dettaglio prima dei promemoria.
 - 30 test automatici locali, inclusi aggiornamento, migrazione e simulazioni di errori Gmail; workflow GitHub Actions per CI.
 - Pulizia report che conserva Config e Registro_Notifiche.
+- Colonna tecnica J nascosta per gli ID, inclusa nel filtro A:J per mantenerne la relazione durante l'ordinamento.
+- Anteprima dell'indirizzo dei destinatari nella conferma dell'invio diretto.
+- Test automatici locali sulle omonimie, sugli ID lunghi, sulla coerenza dei report e sulla gestione delle notifiche.
 
 ### Cambiato
 
@@ -27,9 +55,8 @@ e le versioni seguiranno, ove applicabile, il [Versionamento Semantico](https://
 
 - Rigenerare ogni classe; i report vecchi non sono utilizzabili dalle funzioni email.
 - Il registro inizia da questo aggiornamento: non ricostruisce bozze o invii delle versioni precedenti.
-- La release definitiva e il collaudo Classroom reale restano da eseguire.
-
-## [1.1.0] - Aggiornamento proposto
+- Rigenerare ogni report creato con la versione precedente prima di usare le funzioni email.
+- La documentazione operativa e tecnica è stata allineata al nuovo flusso.
 
 ### Corretto
 
@@ -37,19 +64,6 @@ e le versioni seguiranno, ove applicabile, il [Versionamento Semantico](https://
 - Verifica degli indirizzi email nel registro studenti attuale di Classroom prima della creazione delle bozze e dell'invio.
 - Esclusione degli indirizzi assenti, non validi o condivisi da più ID.
 - Blocco delle notifiche quando il report non contiene ID testuali validi o quando contatori, percentuali e dettaglio delle consegne non risultano coerenti.
-
-### Aggiunto
-
-- Colonna tecnica J nascosta per gli ID, inclusa nel filtro A:J per mantenerne la relazione durante l'ordinamento.
-- Anteprima dell'indirizzo dei destinatari nella conferma dell'invio diretto.
-- Test automatici locali sulle omonimie, sugli ID lunghi, sulla coerenza dei report e sulla gestione delle notifiche.
-
-### Migrazione
-
-- Rigenerare ogni report creato con la versione precedente prima di usare le funzioni email.
-- La documentazione operativa e tecnica è stata allineata al nuovo flusso.
-
-> Versione proposta; eseguire un collaudo nel proprio ambiente Classroom prima della pubblicazione della release.
 
 ## [1.0.0] - Versione iniziale
 

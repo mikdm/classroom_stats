@@ -208,14 +208,17 @@ test('in integrazione BOZZA: solo scaduti, ID separati, registro creato prima di
 });
 test('ripetizione BOZZA e poi INVIO: nessun duplicato',()=>{
  const i=integration();i.run('BOZZA');i.run('BOZZA');i.run('INVIO');
+ assert.equal(i.calls.roster.length,1); // Le due ripetizioni non interrogano Classroom.
  assert.equal(i.calls.draft.length,2);assert.equal(i.calls.send.length,0);assert.equal(i.getRegistry().length,5);
 });
 test('nuovo compito scaduto: solo la nuova attività genera promemoria',()=>{
  const i=integration();i.run('INVIO');
  i.state.rows=[stat(A,{total:6,missing:5,overdue:3,totalDue:4}),stat(B)];
  i.state.details=[...missing,detail(A,'NEW')];
+ i.state.roster=[{userId:A,profile:{emailAddress:'updated@example.test'}},roster[1]];
  i.run('INVIO');
- assert.equal(i.calls.send.length,3);assert.equal(i.calls.send[2][0],'m1@example.test');
+ assert.equal(i.calls.roster.length,2);
+ assert.equal(i.calls.send.length,3);assert.equal(i.calls.send[2][0],'updated@example.test');
  assert.match(i.calls.send[2][2],/NEW/);assert.doesNotMatch(i.calls.send[2][2],/A1|A2/);
 });
 test('timeout Gmail: stato DA_VERIFICARE persistente, nessun reinvio',()=>{
@@ -227,7 +230,7 @@ test('residuo IN_CORSO dopo crash blocca attività',()=>{
  i.run('INVIO');assert.doesNotMatch(i.calls.send[0][2],/A1/);assert.match(i.calls.send[0][2],/A2/);
 });
 test('registro corrotto blocca il lotto',()=>{
- const i=integration({registry:[ledgerHeaders,['bad',COURSE,A,'A1','INVIO','IN_CORSO',OLD]]});i.run('INVIO');assert.equal(i.calls.send.length,0);assert.match(i.calls.alerts[0][0],/Registro/);
+ const i=integration({registry:[ledgerHeaders,['bad',COURSE,A,'A1','INVIO','IN_CORSO',OLD]]});i.run('INVIO');assert.equal(i.calls.roster.length,0);assert.equal(i.calls.send.length,0);assert.match(i.calls.alerts[0][0],/Registro/);
 });
 test('vecchio report/snapshot/dettaglio o corso senza metadata richiedono rigenerazione',()=>{
  for(const opts of [{legacy:true},{legacySnapshot:true},{oldDetail:true},{oldCourse:true}]){
@@ -288,7 +291,7 @@ test('migrazione Config conserva B2:B12 e i valori già impostati in B13/B14',()
   getRange(...a){
    let [r,c,n,m]=a;
    if(typeof r==='string'){const match=r.match(/^([A-Z]+)(\d+)/);c=match[1].charCodeAt(0)-64;r=Number(match[2]);}
-   let range={getValue:()=>lookup(r,c),setValue(v){set(r,c,v);return range;},setValues(arr){arr.forEach((row,i)=>row.forEach((v,j)=>set(r+i,c+j,v)));return range;},setWrap(){return range;},setFontWeight(){return range;},setBackground(){return range;},setNumberFormat(){return range;}};
+   let range={getValue:()=>lookup(r,c),getValues:()=>Array.from({length:n||1},(_,i)=>Array.from({length:m||1},(_,j)=>lookup(r+i,c+j))),setValue(v){set(r,c,v);return range;},setValues(arr){arr.forEach((row,i)=>row.forEach((v,j)=>set(r+i,c+j,v)));return range;},setWrap(){return range;},setFontWeight(){return range;},setBackground(){return range;},setNumberFormat(){return range;}};
    return range;
   }
  };
@@ -333,14 +336,15 @@ test('pulizia elimina i soli report e conserva Config e Registro_Notifiche',()=>
 });
 test('integrazione estrazione: classifica record, salva ID report, ID compito e stato scadenza',()=>{
  let held=false,captured;
+ const apiCalls=[];
  const d={year:2020,month:1,day:1},f={year:2099,month:1,day:1};
  const cw=(id,dueDate,dueTime)=>({id,title:id,workType:'ASSIGNMENT',dueDate,dueTime,topicId:null});
  const works=[cw('D',d,{}),cw('O',f,{}),cw('N',undefined,undefined),cw('C',d,{}),cw('R',d,{})];
  const submissions=[{userId:A,courseWorkId:'D',state:'CREATED'},{userId:A,courseWorkId:'O',state:'NEW'},{userId:A,courseWorkId:'N',state:'RECLAIMED_BY_STUDENT'},{userId:A,courseWorkId:'C',state:'TURNED_IN',assignmentSubmission:{attachments:[]}}, {userId:A,courseWorkId:'R',state:'RETURNED',late:true,assignmentSubmission:{attachments:[{}]}}];
  const ss={getSpreadsheetTimeZone:()=> 'Europe/Rome',setActiveSheet(){}};
  const sandbox=vm.createContext({SpreadsheetApp:{getActiveSpreadsheet:()=>ss,flush(){}},Utilities:{getUuid:()=>REPORT},Classroom:{Courses:{
-  get:()=>({id:COURSE,name:'Prova'}),Students:{list:()=>({students:[{userId:A,profile:{name:{givenName:'M',familyName:'R'},emailAddress:'m@example.test'}}]})},
-  Topics:{list:()=>({topic:[]})},CourseWork:{list:()=>({courseWork:works}),StudentSubmissions:{list:()=>({studentSubmissions:submissions})}}
+  get:()=>{apiCalls.push('course');return {id:COURSE,name:'Prova'}},Students:{list:()=>{apiCalls.push('students');return {students:[{userId:A,profile:{name:{givenName:'M',familyName:'R'},emailAddress:'m@example.test'}}]}}},
+  Topics:{list:()=>{apiCalls.push('topics');return {topic:[]}}},CourseWork:{list:()=>{apiCalls.push('works');return {courseWork:works}},StudentSubmissions:{list:()=>{apiCalls.push('submissions');return {studentSubmissions:submissions}}}}
  }},LockService:{getDocumentLock:()=>({tryLock(){held=true;return true},releaseLock(){held=false}})},__cfg:{...cfg,argomentoIncludi:'TUTTI',argomentiEsclusi:[],dataInizioKey:null,dataFineKey:null,regoleAllegati:{modo:'SI',voci:[]}}});
  vm.runInContext(source,sandbox);
  sandbox.__capture=(students,compiti,report,rows)=>{assert.ok(held);captured={students,compiti,report,rows};};
@@ -349,5 +353,151 @@ test('integrazione estrazione: classifica record, salva ID report, ID compito e 
  assert.equal(captured.report,REPORT);
  const st=captured.students[0];assert.deepEqual([st.totaleLavori,st.consegnato,st.totaleScaduti,st.consegnatiScaduti,st.mancantiScaduti,st.mancantiAperti,st.mancantiSenzaScadenza,st.noAllegato],[5,1,3,1,2,1,1,1]);
  assert.equal(captured.rows.length,4);assert.ok(captured.rows.every(r=>r[13]===REPORT&&r[10]));
+ assert.deepEqual(apiCalls,['course','works','students','submissions']);
+ apiCalls.length=0; captured=undefined;
+ sandbox.__cfg.dataInizioKey=20270101;sandbox.__cfg.dataFineKey=20270102;sandbox.__cfg.includiSenzaScadenza=false;
+ sandbox.generaStatisticheClasse();
+ assert.equal(captured,undefined);assert.deepEqual(apiCalls,['course','works']);
+
+});
+// Le pagine simulate hanno davvero 100 record al massimo. Le proiezioni
+// omettono gli allegati quando non richiesti, come farebbe l'API.
+function mockSubmissions(records, cap=100) {
+ const calls=[];
+ const sandbox=vm.createContext({Logger:{log(){}},Utilities:{sleep(){}}, Classroom:{Courses:{CourseWork:{StudentSubmissions:{
+  list(id,work,params){
+   assert.equal(id,COURSE);
+   calls.push({work,params: {...params}});
+   const all=records.filter(r=>work==='-'||r.courseWorkId===work);
+   const from=Number(params.pageToken||0), size=Math.min(cap,params.pageSize);
+   const page=all.slice(from,from+size).map(r=>{
+    const row={...r};if(!params.fields.includes('assignmentSubmission'))delete row.assignmentSubmission;return row;
+   });
+   return {studentSubmissions:page,...(from+size<all.length?{nextPageToken:String(from+size)}:{})};
+  }
+ }}}}});
+ vm.runInContext(source,sandbox);
+ return {sandbox,calls};
+}
+const works40=Array.from({length:40},(_,i)=>({id:'W'+i,title:'Compito '+i,workType:'ASSIGNMENT'}));
+const records1000=works40.flatMap(w=>Array.from({length:25},(_,i)=>({courseWorkId:w.id,userId:String(i),state:i%2?'TURNED_IN':'CREATED',late:false,assignmentSubmission:{attachments:i%3?[{}]:[]}})));
+function meter(){return {richieste:0,retry:0,pagine:0};}
+test('strategia prudente: pochi filtri mirati, altrimenti complessiva',()=>{
+ assert.equal(ctx.scegliStrategiaConsegne_(40,2,25),'MIRATA');
+ assert.equal(ctx.scegliStrategiaConsegne_(40,40,25),'COMPLESSIVA');
+ assert.equal(ctx.scegliStrategiaConsegne_(40,20,25),'COMPLESSIVA');
+ assert.equal(ctx.scegliStrategiaConsegne_(5,1,25),'MIRATA');
+ assert.equal(ctx.scegliStrategiaConsegne_(2,1,25),'COMPLESSIVA');
+ assert.equal(ctx.scegliStrategiaConsegne_(40,0,25),'NESSUNA');
+});
+test('simulazione 40 lavori e 25 studenti: 2 richieste mirate contro 10 complessive e stessi record filtrati',()=>{
+ const selected=works40.slice(0,2), reg={modo:'SI',voci:[]};
+ const m=mockSubmissions(records1000), met=meter();
+ const targeted=m.sandbox.acquisisciConsegneOttimizzate_(COURSE,40,selected,25,reg,met);
+ assert.equal(m.calls.length,2);assert.equal(targeted.recordRicevuti,50);assert.equal(met.richieste,2);
+ const full=mockSubmissions(records1000), metFull=meter();
+ const global=full.sandbox.acquisisciConsegneOttimizzate_(COURSE,2,selected,25,reg,metFull);
+ assert.equal(full.calls.length,10);assert.equal(global.recordRicevuti,1000);assert.equal(metFull.richieste,10);
+ assert.deepEqual(plain(targeted.consegne),plain(global.consegne));
+ console.log('BENCHMARK simulato: consegne 10 -> 2 chiamate; 1000 -> 50 record ricevuti.');
+});
+test('paginazione mirata continua anche con pagine corte, mantenendo campi e ID lavoro',()=>{
+ const m=mockSubmissions(records1000,7), met=meter();
+ const r=m.sandbox.acquisisciConsegneOttimizzate_(COURSE,40,works40.slice(0,2),25,{modo:'NO',voci:[]},met);
+ assert.equal(r.consegne.length,50);assert.equal(m.calls.length,8);assert.equal(met.pagine,8);
+ assert.deepEqual(m.calls.map(c=>c.params.pageToken),[undefined,'7','14','21',undefined,'7','14','21']);
+ assert.ok(m.calls.every(c=>!c.params.fields.includes('assignmentSubmission')&&c.params.fields.includes('nextPageToken')));
+});
+test('SOLO ELENCATI: allegati richiesti soltanto per i lavori necessari in strategia mirata',()=>{
+ const m=mockSubmissions(records1000);
+ const result=m.sandbox.acquisisciConsegneOttimizzate_(COURSE,40,works40.slice(0,2),25,{modo:'SOLO ELENCATI',voci:['w0']},meter());
+ assert.equal(m.calls[0].params.fields.includes('assignmentSubmission'),true);
+ assert.equal(m.calls[1].params.fields.includes('assignmentSubmission'),false);
+ assert.equal(result.consegne.filter(r=>r.assignmentSubmission).length,25);
+ const n=mockSubmissions(records1000);
+ n.sandbox.acquisisciConsegneOttimizzate_(COURSE,40,works40,25,{modo:'NO',voci:[]},meter());
+ assert.ok(n.calls.every(c=>!c.params.fields.includes('assignmentSubmission')));
+});
+test('retry conteggiato separatamente, e nessuna mutazione dei parametri base',()=>{
+ const met=meter(), base={pageSize:100,fields:'items,nextPageToken'};
+ let attempts=0;ctx.Logger={log(){}};
+ const result=ctx.fetchAllPages_(params=>{
+  attempts++;
+  if(attempts===1)throw Error('429 rate limit');
+  if(!params.pageToken)return {items:[1],nextPageToken:'next'};
+  return {items:[2]};
+ },'items',base,'test',met);
+ assert.deepEqual(plain(result),[1,2]);assert.deepEqual(met,{richieste:3,retry:1,pagine:2});
+ assert.equal(base.pageToken,undefined);
+});
+test('token ripetuto e fallimento API non restituiscono dati parziali',()=>{
+ let attempts=0;
+ assert.throws(()=>ctx.fetchAllPages_(()=>{attempts++;return {items:[],nextPageToken:'loop'}},'items',{},'test'),/Paginazione API ripetuta/);
+ assert.equal(attempts,2);
+ assert.throws(()=>ctx.fetchAllPages_(p=>{if(p.pageToken)throw Error('403 access denied');return {items:[1],nextPageToken:'x'}},'items',{},'test'),/403/);
+});
+test('nessun compito selezionato: zero richieste consegne',()=>{
+ const m=mockSubmissions(records1000);
+ assert.equal(m.sandbox.acquisisciConsegneOttimizzate_(COURSE,40,[],25,{modo:'NO',voci:[]},meter()).recordRicevuti,0);
+ assert.equal(m.calls.length,0);
+});
+test('config già migrata: letture a blocchi, zero scritture e valori preservati',()=>{
+ const reads=[],writes=[];
+ const note9='Percentuale consegnata sui soli lavori scaduti, strettamente inferiore a questa soglia.';
+ const note10='Se SI, il dettaglio email include anche ritirati e senza allegato, soltanto se scaduti.';
+ const adv=plain(ctx.righeConfigAllegati_());
+ adv[0][1]='SOLO ELENCATI';adv[1][1]='Compito 1';
+ const data=[['Classe | '+COURSE],['TUTTI'],['Recupero, Altro'],['Scadenza (dueDate)'],['01/01/2025'],['31/01/2025'],['NO'],[65],['SI'],['Oggetto'],['Firma'],['SOLO ELENCATI'],['Compito 1']];
+ const sheet={getMaxRows:()=>1000,getRange(...args){
+  return {getValues(){reads.push(args);if(args.join(',')==='9,1,6,3')return [['',65,note9],['','SI',note10],['','',''],['','',''],...adv];if(args.join(',')==='2,2,13,1')return data;throw Error('lettura inattesa');},setValue(){writes.push(args);throw Error('scrittura inattesa');},setValues(){writes.push(args);throw Error('scrittura inattesa');}};
+ }};
+ const v=vm.createContext({SpreadsheetApp:{getActiveSpreadsheet:()=>({getSpreadsheetTimeZone:()=> 'Europe/Rome',getSheetByName:()=>sheet})}});
+ vm.runInContext(source,v);
+ const c=v.leggiConfig_();
+ assert.equal(c.courseId,COURSE);assert.equal(c.sogliaEmail,65);assert.equal(c.dataInizioKey,20250101);assert.equal(c.dataFineKey,20250131);
+ assert.deepEqual(plain(c.regoleAllegati),{modo:'SOLO ELENCATI',voci:['compito 1']});
+ assert.deepEqual(reads,[[9,1,6,3],[2,2,13,1]]);assert.equal(writes.length,0);
+});
+test('report completo: strategia mirata e globale producono gli stessi contatori e dettaglio',()=>{
+ const due={year:2020,month:1,day:1};
+ const realWorks=works40.map((w,i)=>({...w,dueDate:due,dueTime:{},topicId:i<2?'wanted':'ignored'}));
+ const subjects=Array.from({length:25},(_,i)=>({userId:String(i),profile:{name:{givenName:'Nome',familyName:'Studente '+i},emailAddress:'s'+i+'@example.test'}}));
+ function run(forceGlobal) {
+  const calls=[],writes={};
+  const sb=vm.createContext({
+   console:{log(){}},Utilities:{getUuid:()=>REPORT},
+   SpreadsheetApp:{getActiveSpreadsheet:()=>({getSpreadsheetTimeZone:()=> 'Europe/Rome',setActiveSheet(){}}),flush(){}},
+   Classroom:{Courses:{
+    get:()=>({id:COURSE,name:'Prova'}),Students:{list:()=>({students:subjects})},Topics:{list:()=>({topic:[{topicId:'wanted',name:'Scelto'},{topicId:'ignored',name:'Altro'}]})},
+    CourseWork:{list:()=>({courseWork:realWorks}),StudentSubmissions:{list:(id,work,params)=>{
+     calls.push(work);
+     const items=records1000.filter(r=>work==='-'||r.courseWorkId===work);
+     const from=Number(params.pageToken||0),size=100;
+     const page=items.slice(from,from+size).map(r=>{const out={...r};if(!params.fields.includes('assignmentSubmission'))delete out.assignmentSubmission;return out;});
+     return {studentSubmissions:page,...(from+size<items.length?{nextPageToken:String(from+size)}:{})};
+    }}}
+   }},
+   LockService:{getDocumentLock:()=>({tryLock:()=>true,releaseLock(){}})},
+   __cfg:{...cfg,argomentoIncludi:'Scelto',argomentiEsclusi:[],dataInizioKey:null,dataFineKey:null,regoleAllegati:{modo:'SOLO ELENCATI',voci:['w0']}},
+   __capture:(students,works,rows)=>Object.assign(writes,{students:plain(students),works:plain(works),rows:plain(rows)})
+  });
+  vm.runInContext(source,sb);
+  vm.runInContext('leggiConfig_=()=>__cfg; notifica_=()=>{}; rimuoviFoglio1SeVuoto_=()=>false; let tmp; scriviFoglioStatistiche_=(ss,tz,id,n,c,students,compiti)=>{tmp={students,compiti};return {sheet:{getName:()=> "Prova"},creata:true}}; scriviFoglioMancanti_=(ss,tz,id,rows)=>__capture(tmp.students,tmp.compiti,rows);',sb);
+  if(forceGlobal)vm.runInContext('scegliStrategiaConsegne_=()=>"COMPLESSIVA";',sb);
+  sb.generaStatisticheClasse();
+  return {calls,writes};
+ }
+ const a=run(false),b=run(true);
+ assert.equal(a.calls.length,2);assert.equal(b.calls.length,10);
+ assert.deepEqual(a.writes,b.writes);
+ assert.equal(a.writes.students.length,25);
+ assert.equal(a.writes.works.length,2);
+ assert.ok(a.writes.rows.some(r=>r[5]==='Consegnato senza allegato'&&r[10]==='W0'));
+ assert.ok(!a.writes.rows.some(r=>r[5]==='Consegnato senza allegato'&&r[10]==='W1'));
+});
+test('solo domande: nessuna proiezione allegati anche con verifica SI',()=>{
+ const m=mockSubmissions(records1000);
+ m.sandbox.acquisisciConsegneOttimizzate_(COURSE,40,works40.slice(0,2).map(w=>({...w,workType:'SHORT_ANSWER_QUESTION'})),25,{modo:'SI',voci:[]},meter());
+ assert.ok(m.calls.every(c=>!c.params.fields.includes('assignmentSubmission')));
 });
 console.log(count+' test superati. Nessun servizio Google o indirizzo reale contattato.');

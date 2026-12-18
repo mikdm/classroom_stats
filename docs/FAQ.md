@@ -101,3 +101,7 @@ Prima consultare la [guida ai problemi comuni](TROUBLESHOOTING.md). Per una segn
 ### Il registro è cancellato dalla pulizia?
 
 No, Config e Registro_Notifiche vengono mantenuti. La rimozione manuale del registro può annullare la protezione dai duplicati. Per una notifica in esito incerto controllare Gmail invece di forzare un nuovo invio.
+
+### Devo cambiare qualcosa per usare l'ottimizzazione API?
+
+No. La scelta della modalità di recupero è automatica, preserva Config e il registro, e non cambia l'installazione in Google Apps Script. I dati sono letti nuovamente quando si genera un report.

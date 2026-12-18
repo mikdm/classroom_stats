@@ -85,3 +85,7 @@ In B14 inserire un elemento per riga; se più compiti hanno lo stesso titolo, us
 La classificazione usa dueDate e dueTime di Classroom in UTC; componenti omessi di TimeOfDay presente valgono zero. Se uno dei due oggetti manca oppure non è valido, la scadenza è considerata non certa. Non si presume arbitrariamente un'ora di fine giornata.
 
 Lo stato è riferito al momento in cui inizia l'aggiornamento del report. Per nuove scadenze o modifiche ai compiti, aggiornare nuovamente.
+
+## Prestazioni
+
+Non occorre configurare nuovi parametri. La selezione della strategia è automatica. Quando B13 è NO, le richieste di consegna omettono i campi degli allegati; con SI o SOLO ELENCATI li includono soltanto se rilevanti per i lavori della richiesta.

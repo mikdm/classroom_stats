@@ -28,4 +28,15 @@ PASS migrazione Config conserva B2:B12 e i valori già impostati in B13/B14
 PASS aggiornamento Dettaglio_Mancanti migra formato a 10 colonne preservando altri corsi
 PASS pulizia elimina i soli report e conserva Config e Registro_Notifiche
 PASS integrazione estrazione: classifica record, salva ID report, ID compito e stato scadenza
-30 test superati. Nessun servizio Google o indirizzo reale contattato.
+PASS strategia prudente: pochi filtri mirati, altrimenti complessiva
+BENCHMARK simulato: consegne 10 -> 2 chiamate; 1000 -> 50 record ricevuti.
+PASS simulazione 40 lavori e 25 studenti: 2 richieste mirate contro 10 complessive e stessi record filtrati
+PASS paginazione mirata continua anche con pagine corte, mantenendo campi e ID lavoro
+PASS SOLO ELENCATI: allegati richiesti soltanto per i lavori necessari in strategia mirata
+PASS retry conteggiato separatamente, e nessuna mutazione dei parametri base
+PASS token ripetuto e fallimento API non restituiscono dati parziali
+PASS nessun compito selezionato: zero richieste consegne
+PASS config già migrata: letture a blocchi, zero scritture e valori preservati
+PASS report completo: strategia mirata e globale producono gli stessi contatori e dettaglio
+PASS solo domande: nessuna proiezione allegati anche con verifica SI
+40 test superati. Nessun servizio Google o indirizzo reale contattato.
