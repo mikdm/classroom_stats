@@ -20,9 +20,9 @@ Il codice richiede attraverso le API le informazioni sugli allegati, ma utilizza
 
 ## 2. Flusso e conservazione
 
-I dati vengono acquisiti da Classroom e aggregati in memoria nello script. I report vengono scritti nel foglio Google Sheets. La scheda classe contiene i nomi e le statistiche; Dettaglio_Mancanti contiene anche indirizzi email e identificativi.
+I dati vengono acquisiti da Classroom e aggregati in memoria nello script. I report vengono scritti nel foglio Google Sheets. La scheda classe contiene i nomi, le statistiche e gli ID studente nella colonna tecnica J nascosta; Dettaglio_Mancanti contiene anche indirizzi email e identificativi. Nascondere una colonna non costituisce un controllo di accesso; continuare a limitare la condivisione del foglio.
 
-Le comunicazioni rimangono in Gmail come bozze o email inviate. I log di esecuzione e i riepiloghi possono contenere dati relativi agli errori di elaborazione o invio.
+Le comunicazioni rimangono in Gmail come bozze o email inviate. Registro_Notifiche conserva la chiave composta dagli ID di corso, studente e compito, la modalità, lo stato e un timestamp UTC: non registra il corpo dell'email né l'indirizzo. Gli identificativi sono comunque dati da proteggere. I log di esecuzione e i riepiloghi possono contenere dati relativi agli errori di elaborazione o invio.
 
 Il codice originale non contiene un invio intenzionale dei dati verso un server esterno personalizzato o un database di terze parti. Ciò non elimina il trattamento dei dati nei servizi Google, i backup, la cronologia delle versioni o i trattamenti connessi all'account Workspace.
 
@@ -49,7 +49,7 @@ Rispettare i principi di limitazione delle finalità, minimizzazione, accuratezz
 
 ## 5. Comunicazioni agli studenti
 
-Le email sono individuali, ma nella versione attuale la selezione delle informazioni e degli indirizzi usa il nome visualizzato come chiave. In presenza di omonimie è possibile associare dati al destinatario non corretto.
+Le email sono individuali. Dalla v1.1.0 il dettaglio dei lavori è collegato usando gli ID del corso e dello studente e gli indirizzi sono verificati nella lista corrente di Classroom. Il codice blocca report senza ID validi o incoerenti e salta destinatari non verificabili o associati a indirizzi condivisi. Ciò riduce il rischio di collisioni per omonimia, senza sostituire i controlli manuali prima dell'invio.
 
 Prima di comunicazioni reali:
 
@@ -63,7 +63,7 @@ Le statistiche non sono voti. Valutarle con giudizio professionale; non utilizza
 
 ## 6. Rimozione dei dati e gestione del repository
 
-La voce di menu di pulizia elimina i fogli del report dopo conferma; non cancella automaticamente le email, le bozze, le copie esportate, la cronologia o altre copie create dagli utenti. Per la rimozione effettiva seguire le procedure dell'istituto e dei servizi Google.
+La voce di menu di pulizia elimina i fogli del report dopo conferma ma conserva Config e Registro_Notifiche per impedire duplicati. Non cancella automaticamente email, bozze, copie esportate, cronologia o altre copie. Definire con l'istituto una politica di conservazione e rimozione anche per il registro: una rimozione può ridurre la protezione dai duplicati. Per la rimozione effettiva seguire le procedure dell'istituto e dei servizi Google.
 
 ### Prima di un commit pubblico
 

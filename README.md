@@ -44,9 +44,12 @@ Il progetto supporta la gestione di più classi all'interno di un unico foglio d
 - **Filtri avanzati:** selezione per argomento, esclusione di argomenti specifici e intervalli temporali basati sulla creazione o sulla scadenza dei compiti.
 - **Statistiche individuali:** calcolo del numero di lavori consegnati, non consegnati, ritirati, privi di allegato e consegnati in ritardo, con indicatori percentuali di consegna.
 - **Dashboard grafiche:** grafici a barre, indicatori cromatici, medie di classe e formattazione condizionale.
+- **Controllo scadenze:** distingue attività da regolarizzare scadute, ancora aperte o senza scadenza certa; la soglia email si basa esclusivamente sui lavori scaduti.
+- **Verifica allegati configurabile:** NO, SI per tutti gli ASSIGNMENT, oppure SOLO ELENCATI per i compiti scelti.
+- **Prevenzione notifiche duplicate:** registro persistente per corso, studente e compito, condiviso tra bozze e invii diretti.
 - **Analisi per compito:** monitoraggio della puntualità, individuazione delle anomalie rispetto alla media della classe e rappresentazione grafica dello stato delle consegne.
 - **Report delle consegne mancanti:** elenco centralizzato delle attività da regolarizzare, con scadenze e collegamenti diretti a Classroom.
-- **Notifiche personalizzate:** creazione di bozze Gmail o invio diretto, previa conferma, agli studenti con una percentuale di consegna inferiore a una soglia configurabile.
+- **Notifiche personalizzate:** creazione di bozze Gmail o invio diretto, previa conferma, agli studenti con una percentuale di consegna inferiore a una soglia configurabile. L'associazione tra report, consegne e destinatari avviene tramite ID univoco dello studente; l'email viene verificata in Classroom prima dell'operazione.
 - **Interfaccia integrata:** menu personalizzato all'interno di Google Sheets, utilizzabile senza modificare il codice.
 - **Gestione degli errori:** paginazione delle richieste API, nuovi tentativi in caso di errori temporanei e controllo della quota email.
 
@@ -120,7 +123,7 @@ In particolare, permette di:
 
 1. Creare un nuovo foglio di lavoro Google Sheets dedicato al progetto.
 2. Accedere a **Estensioni → Apps Script**.
-3. Copiare il codice presente nel file [Code.gs](./Code.gs) nell'editor.
+3. Copiare il codice presente nel file [code.gs](./code.gs) nell'editor.
 4. Aggiungere il servizio avanzato **Google Classroom API (v1)**. Il repository include anche il manifest [appsscript.json](./appsscript.json) con la configurazione del servizio.
 5. Salvare il progetto e ricaricare il foglio di lavoro.
 6. Accedere al menu **Classroom Statistiche**.
@@ -140,7 +143,7 @@ Attraverso il menu personalizzato **Classroom Statistiche** è possibile:
 4. Generare o aggiornare le statistiche della classe.
 5. Creare bozze Gmail personalizzate per gli studenti sotto soglia.
 6. Inviare promemoria direttamente, dopo aver verificato i destinatari e confermato l'operazione.
-7. Eliminare i report generati, mantenendo il foglio di configurazione.
+7. Eliminare i report generati, mantenendo Config e Registro_Notifiche.
 
 ### Fogli generati
 
@@ -148,10 +151,11 @@ Attraverso il menu personalizzato **Classroom Statistiche** è possibile:
 |---|---|
 | `Config` | Selezione della classe, filtri temporali e per argomento, soglia e impostazioni delle email |
 | Scheda della classe | Statistiche individuali, riepilogo di classe, grafici e analisi per compito |
-| `Dettaglio_Mancanti` | Elenco delle consegne da regolarizzare di tutte le classi monitorate |
+| `Dettaglio_Mancanti` | Elenco delle consegne da regolarizzare, separabili per stato della scadenza, con ID compito e report |
+| `Registro_Notifiche` | Registro tecnico persistente per impedire duplicati anche dopo la rigenerazione dei report |
 
 > [!IMPORTANT]
-> Prima dell'invio dei promemoria, aggiornare i dati e controllare le bozze e i destinatari. Nella versione attuale le email sono associate tramite il nome dello studente: prestare particolare attenzione alle omonimie. Le attività non consegnate possono includere compiti non ancora scaduti e i compiti senza allegati possono richiedere una verifica del docente. La funzione di pulizia elimina definitivamente tutti i fogli diversi da `Config` dopo conferma: utilizzare un documento dedicato al progetto.
+> Prima dell'invio dei promemoria, aggiornare i dati e controllare le bozze e i destinatari. Dalla versione 1.1.0 le email sono associate tramite ID univoco, salvato come testo nella colonna tecnica J nascosta, e verificate nell'elenco attuale degli studenti. Rigenerare i report creati con la versione precedente prima di utilizzare le funzioni email. Il codice blocca report non coerenti e salta destinatari privi di un indirizzo univoco verificabile. Le colonne K:P separano attività aperte, scadute e senza scadenza certa. I promemoria considerano solo le attività scadute al momento del report; gli allegati sono controllati solo se richiesti tramite B13/B14. Il registro blocca ulteriori notifiche per gli stessi ID di corso, studente e compito, comprese bozze ed esiti incerti; non va eliminato. Prima delle notifiche, rigenerare il report e controllare le bozze. La pulizia mantiene Config e Registro_Notifiche, ma elimina gli altri fogli confermati: utilizzare un documento dedicato.
 
 <a name="codice"></a>
 
@@ -159,9 +163,11 @@ Attraverso il menu personalizzato **Classroom Statistiche** è possibile:
 
 | File | Descrizione |
 |---|---|
-| [Code.gs](./Code.gs) | Script principale con menu, configurazione, statistiche, report e notifiche |
+| [code.gs](./code.gs) | Script principale con menu, configurazione, statistiche, report e notifiche |
 | [appsscript.json](./appsscript.json) | Manifest Google Apps Script |
 | [.gitignore](./.gitignore) | Regole per escludere configurazioni locali, credenziali e cartelle riservate |
+| [Test automatici](./tests/email-id.test.cjs) | 30 verifiche locali di scadenze, allegati, ID, anti-duplicati, migrazione e sicurezza delle notifiche con servizi Google simulati |
+| [Workflow CI](./.github/workflows/tests.yml) | Configurazione per eseguire i test in GitHub Actions dopo push, pull request o avvio manuale |
 
 <a name="documentazione"></a>
 
@@ -213,7 +219,7 @@ Il progetto è rivolto principalmente a docenti, istituti scolastici e professio
 
 ## ⚖️ Licenza e utilizzo commerciale
 
-Copyright © 2026 MDM. Tutti i diritti riservati.
+Copyright © 2026 Michele. Tutti i diritti riservati.
 
 Il progetto è distribuito con una licenza personalizzata per uso personale e didattico non commerciale.
 

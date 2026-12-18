@@ -18,10 +18,12 @@ Il foglio `Config` viene creato dalla voce **1. Inizializza / Ripristina foglio 
 | B6 | Data Inizio (dal) | Vuoto | Limite iniziale incluso; lasciare vuoto per nessun limite. |
 | B7 | Data Fine (al) | Vuoto | Limite finale incluso; lasciare vuoto per nessun limite. |
 | B8 | Includi lavori senza scadenza | SI | Si applica al filtro per scadenza quando almeno un limite temporale è impostato. |
-| B9 | Soglia Email (%) | 50 | Numero tra 0 e 100. Vengono selezionati gli studenti strettamente sotto soglia. |
-| B10 | Includi in email: Ritirati / No Allegato | SI | Include questi stati nell'elenco email; con NO restano soltanto i non consegnati. |
+| B9 | Soglia Email (%) | 50 | Numero tra 0 e 100. La soglia si applica alla percentuale consegnata sui soli lavori scaduti, strettamente inferiore al valore. |
+| B10 | Includi in email: Ritirati / No Allegato | SI | Include questi stati nell'elenco email solo se scaduti; con NO restano soltanto i non consegnati. |
 | B11 | Oggetto Email | Promemoria consegne mancanti - {{CORSO}} | Oggetto personalizzato; il segnaposto viene sostituito dal nome del corso. |
 | B12 | Firma Docente (Email) | Vuoto | Firma facoltativa inserita alla fine del promemoria. |
+| B13 | Verifica allegati obbligatori | NO | NO: nessun obbligo. SI: tutti i compiti ASSIGNMENT. SOLO ELENCATI: soltanto le assegnazioni indicate in B14. |
+| B14 | Compiti con allegato obbligatorio | Vuoto | Un ID compito o titolo esatto per riga in modalità SOLO ELENCATI. |
 
 ## Selezione della classe e dell'argomento
 
@@ -53,7 +55,7 @@ La funzione di parsing accetta anche alcuni formati ISO, ma non controlla comple
 
 ## Soglia per le notifiche
 
-Il confronto è strettamente minore di B9. Per esempio, con soglia 50:
+Il confronto è strettamente minore di B9, applicato alla percentuale P, pari a O/N × 100 per i soli lavori scaduti. Se N=0 il valore è vuoto e non si prepara alcun promemoria. Per esempio, con soglia 50:
 
 | Percentuale consegnata | Selezionato? |
 |---:|---|
@@ -61,7 +63,7 @@ Il confronto è strettamente minore di B9. Per esempio, con soglia 50:
 | 50% | No |
 | 72% | No |
 
-B10 modifica soltanto il dettaglio dei lavori nel messaggio, non il conteggio o la percentuale utilizzati per selezionare il destinatario.
+B10 modifica soltanto il dettaglio dei lavori nel messaggio, non il conteggio o la percentuale. Si genera una notifica solo se esistono attività scadute selezionabili e non già registrate.
 
 > [!IMPORTANT]
 > La soglia è applicata alle statistiche già generate, non ad una nuova interrogazione di Classroom. Rigenerare il report dopo aver cambiato i filtri. Se si opera dalla scheda di una classe, questa può avere precedenza sulla classe selezionata in Config.
@@ -71,3 +73,15 @@ B10 modifica soltanto il dettaglio dei lavori nel messaggio, non il conteggio o 
 Il manifest propone `Europe/Rome`. Lo script preferisce il fuso orario del foglio quando elabora le date e mostra l'orario di aggiornamento. Verificare le impostazioni del file Google Sheets.
 
 Le formule sono scritte con separatori tipici delle impostazioni locali italiane; se si riscontrano errori di formula, controllare la localizzazione del foglio (vedere [Risoluzione dei problemi](TROUBLESHOOTING.md)).
+
+## Verifica degli allegati
+
+B13 viene inizializzato a NO per evitare di classificare automaticamente come mancanti i compiti senza obbligo di allegato. Con SI, tutti gli ASSIGNMENT consegnati senza allegati rilevati vengono classificati come No Allegato. Con SOLO ELENCATI, il controllo si applica soltanto agli ASSIGNMENT per cui B14 contiene un titolo esatto (senza distinzione tra maiuscole e minuscole) o l'ID del compito.
+
+In B14 inserire un elemento per riga; se più compiti hanno lo stesso titolo, usare gli ID per distinguerli. Una selezione vuota o non riconosciuta blocca la generazione. B13 non impone allegati alle domande. Rigenerare le statistiche dopo ogni cambio di regola.
+
+## Scadenze
+
+La classificazione usa dueDate e dueTime di Classroom in UTC; componenti omessi di TimeOfDay presente valgono zero. Se uno dei due oggetti manca oppure non è valido, la scadenza è considerata non certa. Non si presume arbitrariamente un'ora di fine giornata.
+
+Lo stato è riferito al momento in cui inizia l'aggiornamento del report. Per nuove scadenze o modifiche ai compiti, aggiornare nuovamente.

@@ -32,11 +32,11 @@ Il rapporto fra consegne riconosciute come complete e totale dei record di conse
 
 ### Perché un lavoro appare da consegnare anche se non è ancora scaduto?
 
-Il conteggio si basa sullo stato NEW o CREATED, non sul superamento della scadenza. Verificare le date, usare filtri coerenti e controllare i lavori prima di inviare solleciti.
+La colonna E conta tutti i record NEW o CREATED; K:P distinguono i lavori scaduti, aperti e senza termine certo. L'email considera soltanto i lavori scaduti al momento dell'aggiornamento.
 
 ### La mancanza di allegati equivale a una consegna incompleta?
 
-Non sempre. Nello script i lavori ASSIGNMENT in stato di consegna senza allegati rilevati vengono classificati come No Allegato. Se il docente non richiedeva allegati, la classificazione può non rappresentare un problema reale.
+No. Impostare B13 su NO (predefinito) se l'allegato non è richiesto, SI per tutti gli ASSIGNMENT oppure SOLO ELENCATI indicando i titoli o gli ID in B14.
 
 ### Perché la percentuale di un compito appare vuota?
 
@@ -62,7 +62,7 @@ No. La generazione delle statistiche non invia email. La voce 5 crea bozze e la 
 
 ### Quali studenti ricevono i promemoria?
 
-Gli studenti con percentuale consegnata strettamente inferiore alla soglia in Config!B9, totale lavori positivo e indirizzo email disponibile. Il report deve essere aggiornato e relativo al corso corretto.
+Gli studenti con percentuale consegnata sui soli lavori scaduti strettamente inferiore a Config!B9, almeno un compito scaduto eleggibile e non ancora registrato, e indirizzo univoco valido verificabile nella lista attuale di Classroom. Il report deve essere aggiornato e relativo al corso corretto.
 
 ### Posso cambiare l'oggetto e la firma?
 
@@ -74,11 +74,11 @@ Sì, impostando B10 su NO. Ciò modifica l'elenco delle attività nel messaggio,
 
 ### Il sistema impedisce invii duplicati?
 
-No. Ripetendo il comando puoi creare bozze o inviare email aggiuntive. Controllare Gmail prima di ripetere l'operazione.
+Sì per le attività registrate nel documento con l'aggiornamento: la chiave è ID corso + ID studente + ID compito. Se è stata già creata una bozza, il menu non invia nuovamente quel compito; occorre controllare la bozza esistente in Gmail. Nuovi compiti scaduti possono generare nuovi promemoria. Il registro non ricostruisce notifiche delle versioni precedenti o altri documenti.
 
 ### Cosa succede se due studenti hanno lo stesso nome?
 
-Le statistiche sono aggregate per ID, ma la procedura email associa i dettagli tramite nome visualizzato. Questa versione richiede verifica manuale; non usare l'invio diretto in caso di omonimia.
+Dalla v1.1.0 sia le statistiche sia i dettagli e i destinatari sono associati per ID univoco. Le email vengono verificate nell'elenco corrente e non si usano nomi come chiavi. Le schede precedenti devono essere rigenerate. Controllare comunque manualmente le bozze prima dell'invio.
 
 ## Dati e licenza
 
@@ -97,3 +97,7 @@ Il repository prevede una licenza personalizzata per uso personale e didattico n
 ### Dove segnalo un problema?
 
 Prima consultare la [guida ai problemi comuni](TROUBLESHOOTING.md). Per una segnalazione riproducibile, usare dati fittizi e rimuovere informazioni personali, identificativi, link privati, nomi e credenziali.
+
+### Il registro è cancellato dalla pulizia?
+
+No, Config e Registro_Notifiche vengono mantenuti. La rimozione manuale del registro può annullare la protezione dai duplicati. Per una notifica in esito incerto controllare Gmail invece di forzare un nuovo invio.

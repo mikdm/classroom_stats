@@ -1,11 +1,28 @@
 /**
  * STATISTICHE GOOGLE CLASSROOM - VERSIONE COMPLETA MULTI-CLASSE
+ * Aggiornamento affidabilita v1.1 - Scadenze, controllo allegati e registro notifiche anti-duplicato
  * Richiede il servizio avanzato: Google Classroom API (v1)
  */
 
 const CONFIG_SHEET_NAME = 'Config';
 const MISSING_SHEET_NAME = 'Dettaglio_Mancanti';
 const META_COURSE_ID_KEY = 'classroomCourseId';
+const STATS_STUDENT_ID_COLUMN = 10; // J: id testuale, nascosto ma incluso nel filtro
+const STATS_STUDENT_ID_HEADER = 'ID Studente';
+const STATS_COLUMNS = 16; // A:P, con J nascosta
+const STATS_REPORT_ID_CELL = 'J1';
+const STATS_SNAPSHOT_CELL = 'J2';
+const REGISTRO_NOTIFICHE = 'Registro_Notifiche';
+const REGISTRO_HEADERS = ['Chiave', 'ID Corso', 'ID Studente', 'ID Compito', 'Modalita', 'Stato', 'Aggiornato UTC'];
+const STATI_REGISTRO = new Set(['IN_CORSO', 'BOZZA_CREATA', 'INVIATA', 'DA_VERIFICARE']);
+const SCADUTO = 'Scaduto';
+const APERTO = 'Non scaduto';
+const SENZA_SCADENZA = 'Senza scadenza certa';
+const MISSING_HEADERS = [
+  'Classe', 'ID Corso', 'Studente', 'Email', 'ID Studente',
+  'Stato', 'Compito', 'Argomento', 'Scadenza', 'Link Classroom',
+  'ID Compito', 'Stato Scadenza', 'Scadenza UTC', 'ID Report'
+];
 
 const COL_LISTA_CLASSI = 25;    // Colonna Y (nascosta) sul foglio Config
 const COL_LISTA_ARGOMENTI = 26; // Colonna Z (nascosta) sul foglio Config
@@ -21,7 +38,9 @@ const CONFIG_CELLS = {
   SOGLIA_EMAIL: 'B9',
   INCLUDI_RITIRATI_NO_ALLEGATO: 'B10',
   OGGETTO_EMAIL: 'B11',
-  FIRMA_EMAIL: 'B12'
+  FIRMA_EMAIL: 'B12',
+  CONTROLLO_ALLEGATI: 'B13',
+  COMPITI_ALLEGATI: 'B14'
 };
 
 const LABEL_TUTTI = 'TUTTI';
@@ -29,51 +48,7 @@ const LABEL_SENZA_ARGOMENTO = '[Senza argomento]';
 const LABEL_CAMPO_SCADENZA = 'Scadenza (dueDate)';
 const LABEL_CAMPO_CREAZIONE = 'Data creazione (creationTime)';
 
-// ============================================================================# 🗺️ Project Roadmap
-
-## ✅ v1.0.0 — Versione iniziale
-
-- [x] Supporto multi-classe
-- [x] Dashboard statistiche per classe
-- [x] Filtri avanzati per argomento e periodo
-- [x] Analisi delle consegne per studente
-- [x] Analisi delle consegne per compito
-- [x] Report delle consegne mancanti
-- [x] Integrazione Gmail
-- [x] Menu personalizzato
-
-## 🔧 v1.1.0 — Affidabilità e ottimizzazione
-
-- [ ] Identificazione degli studenti tramite ID univoco
-- [ ] Distinzione tra compiti mancanti e non ancora scaduti
-- [ ] Controllo configurabile delle consegne senza allegato
-- [ ] Prevenzione degli invii email duplicati
-- [ ] Ottimizzazione delle chiamate API
-- [ ] Suddivisione del codice in moduli
-- [ ] Introduzione di test automatici
-
-## 📊 v1.2.0 — Advanced Analytics
-
-- [ ] Dashboard generale multi-classe
-- [ ] Aggiornamento programmato delle statistiche
-- [ ] Storico delle consegne
-- [ ] Grafici temporali
-- [ ] Confronto delle prestazioni tra classi
-- [ ] Registro delle notifiche inviate
-
-## 🚀 v2.0.0 — Evolution
-
-- [ ] Interfaccia web dedicata
-- [ ] Dashboard individuale per studente
-- [ ] Esportazione automatica dei report in PDF
-- [ ] Sistema avanzato di rilevamento delle criticità
-- [ ] Report periodici personalizzati
-- [ ] Supporto multilingua
-
----
-
-> La roadmap rappresenta la direzione futura del progetto.
-> Le funzionalità e le priorità potranno variare nel tempo.
+// ============================================================================
 // 1. MENU PERSONALIZZATO
 // ============================================================================
 
@@ -89,7 +64,7 @@ function onOpen() {
     .addItem('5. Crea bozze Gmail (sotto soglia)', 'creaBozzeEmailSottoSoglia')
     .addItem('6. Invia email dirette (sotto soglia)', 'inviaEmailSottoSoglia')
     .addSeparator()
-    .addItem('7. Cancella tutti i fogli (mantiene Config)', 'cancellaTuttiIFogli')
+    .addItem('7. Cancella report (mantiene Config e Registro)', 'cancellaTuttiIFogli')
     .addToUi();
 }
 
@@ -117,10 +92,11 @@ function inizializzaConfig() {
     ['Data Inizio (dal)', '', 'Formato gg/mm/aaaa. Lascia vuoto per nessun limite iniziale.'],
     ['Data Fine (al)', '', 'Formato gg/mm/aaaa. Lascia vuoto per nessun limite finale.'],
     ['Includi lavori senza scadenza', 'SI', 'Solo se filtri per "Scadenza (dueDate)" con almeno una data impostata.'],
-    ['Soglia Email (%)', 50, 'Alert inviati/preparati agli studenti con Perc. Consegnato strettamente inferiore a questo valore.'],
+    ['Soglia Email (%)', 50, 'Percentuale consegnata sui soli lavori scaduti, strettamente inferiore a questo valore.'],
     ['Includi in email: Ritirati / No Allegato', 'SI', 'Se SI, l\'elenco email include anche lavori ritirati o consegnati senza allegato.'],
     ['Oggetto Email', 'Promemoria consegne mancanti - {{CORSO}}', 'Segnaposto supportato: {{CORSO}}'],
-    ['Firma Docente (Email)', '', 'Es. Prof. Mario Rossi (facoltativo).']
+    ['Firma Docente (Email)', '', 'Es. Prof. Mario Rossi (facoltativo).'],
+    ...righeConfigAllegati_()
   ];
 
   sheet.getRange(1, 1, righe.length, 3).setValues(righe);
@@ -129,9 +105,9 @@ function inizializzaConfig() {
     .setFontWeight('bold')
     .setBackground('#1F4E78')
     .setFontColor('#FFFFFF');
-  sheet.getRange('A2:A12').setFontWeight('bold').setBackground('#F3F6FA');
-  sheet.getRange('B2:B12').setBackground('#FFFDF0').setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
-  sheet.getRange('C2:C12').setFontColor('#475569').setWrap(true);
+  sheet.getRange('A2:A14').setFontWeight('bold').setBackground('#F3F6FA');
+  sheet.getRange('B2:B14').setBackground('#FFFDF0').setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
+  sheet.getRange('C2:C14').setFontColor('#475569').setWrap(true);
 
   impostaValidazioneLista_(sheet.getRange(CONFIG_CELLS.ARGOMENTO_INCLUDI), [LABEL_TUTTI, LABEL_SENZA_ARGOMENTO], true);
   impostaValidazioneLista_(sheet.getRange(CONFIG_CELLS.CAMPO_DATA), [LABEL_CAMPO_SCADENZA, LABEL_CAMPO_CREAZIONE], false);
@@ -146,6 +122,7 @@ function inizializzaConfig() {
   sheet.setColumnWidth(2, 340);
   sheet.setColumnWidth(3, 470);
   sheet.setFrozenRows(1);
+  assicuraConfigAvanzata_(sheet);
 
   ss.setActiveSheet(sheet);
   const foglio1Rimosso = rimuoviFoglio1SeVuoto_(ss);
@@ -156,6 +133,55 @@ function inizializzaConfig() {
     'Foglio "Config" inizializzato. Esegui ora "2. Aggiorna elenco classi attive".' +
       (foglio1Rimosso ? '\nRimosso automaticamente il foglio vuoto predefinito.' : '')
   );
+}
+
+function righeConfigAllegati_() {
+  return [
+    ['Verifica allegati obbligatori', 'NO', 'NO = nessun obbligo; SI = tutti gli ASSIGNMENT; SOLO ELENCATI = soltanto gli ASSIGNMENT indicati in B14.'],
+    ['Compiti con allegato obbligatorio', '', 'Per SOLO ELENCATI: un ID compito o titolo esatto per riga. Attenzione ai titoli duplicati.']
+  ];
+}
+
+function assicuraConfigAvanzata_(sheet) {
+  if (sheet.getMaxRows() < 14) sheet.insertRowsAfter(sheet.getMaxRows(), 14 - sheet.getMaxRows());
+  const righe = righeConfigAllegati_();
+  righe.forEach((r, i) => {
+    const n = 13 + i;
+    const esiste = String(sheet.getRange(n, 1).getValue() || '') === r[0];
+    if (!esiste) sheet.getRange(n, 1, 1, 3).setValues([r]);
+    else if (i === 0 && !String(sheet.getRange(n, 2).getValue() || '').trim()) {
+      sheet.getRange(n, 2).setValue('NO');
+    }
+    sheet.getRange(n, 3).setValue(r[2]).setWrap(true);
+  });
+  sheet.getRange('A13:A14').setFontWeight('bold').setBackground('#F3F6FA');
+  sheet.getRange('B13:B14').setBackground('#FFFDF0').setNumberFormat('@').setWrap(true);
+  sheet.getRange('C9').setValue('Percentuale consegnata sui soli lavori scaduti, strettamente inferiore a questa soglia.');
+  sheet.getRange('C10').setValue('Se SI, il dettaglio email include anche ritirati e senza allegato, soltanto se scaduti.');
+  impostaValidazioneLista_(sheet.getRange(CONFIG_CELLS.CONTROLLO_ALLEGATI), ['NO', 'SI', 'SOLO ELENCATI'], false);
+}
+
+function leggiRegoleAllegati_(modalita, elenco) {
+  const modo = String(modalita || 'NO').trim().toUpperCase();
+  if (!['NO', 'SI', 'SOLO ELENCATI'].includes(modo)) throw new Error('Config!B13: usare NO, SI o SOLO ELENCATI.');
+  const voci = String(elenco || '').split(/\r?\n/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  if (modo === 'SOLO ELENCATI' && !voci.length) throw new Error('Config!B14: indicare almeno un ID o titolo esatto.');
+  return { modo, voci };
+}
+
+function richiedeAllegato_(compito, regole) {
+  if (compito.workType !== 'ASSIGNMENT') return false;
+  if (regole.modo === 'SI') return true;
+  if (regole.modo === 'NO') return false;
+  return regole.voci.includes(String(compito.id || '').trim().toLowerCase()) ||
+    regole.voci.includes(String(compito.title || '').trim().toLowerCase());
+}
+
+function compitiAllegatiNonTrovati_(compiti, regole) {
+  if (regole.modo !== 'SOLO ELENCATI') return [];
+  const assegnazioni = compiti.filter(c => c.workType === 'ASSIGNMENT');
+  return regole.voci.filter(v => !assegnazioni.some(c =>
+    String(c.id || '').trim().toLowerCase() === v || String(c.title || '').trim().toLowerCase() === v));
 }
 
 function aggiornaElencoClassi() {
@@ -303,6 +329,8 @@ function generaStatisticheClasse() {
 
   const mappaStudenti = {};
   const listaStudenti = [];
+  const oraRiferimento = Date.now();
+  const reportId = Utilities.getUuid();
 
   rawStudenti.forEach(st => {
     const p = st.profile || {};
@@ -326,7 +354,9 @@ function generaStatisticheClasse() {
       noAllegato: 0,
       daConsegnare: 0,
       ritirati: 0,
-      inRitardo: 0
+      inRitardo: 0,
+      mancantiScaduti: 0, mancantiAperti: 0, mancantiSenzaScadenza: 0,
+      totaleScaduti: 0, consegnatiScaduti: 0
     };
 
     mappaStudenti[record.userId] = record;
@@ -364,6 +394,11 @@ function generaStatisticheClasse() {
     'Elenco lavori pubblicati'
   );
 
+  const selezioniNonTrovate = compitiAllegatiNonTrovati_(rawCompiti, cfg.regoleAllegati);
+  if (selezioniNonTrovate.length) {
+    notifica_('Compiti non riconosciuti', 'Verifica Config!B14: ' + selezioniNonTrovate.join(', ') + '. Nessun report aggiornato.');
+    return;
+  }
   const mappaCompiti = {};
   const compitiFiltrati = [];
 
@@ -406,13 +441,15 @@ function generaStatisticheClasse() {
       }
     }
 
+    const dueTimestamp = getDeadlineTimestamp_(cw.dueDate, cw.dueTime);
     mappaCompiti[cw.id] = {
       id: cw.id,
       title: cw.title || 'Senza titolo',
       workType: cw.workType,
       topicName: nomeArgomento || 'Senza argomento',
       dueDateStr: formatDueDate_(cw.dueDate),
-      dueTimestamp: getDeadlineTimestamp_(cw.dueDate, cw.dueTime),
+      dueTimestamp,
+      statoScadenza: classificaScadenza_(dueTimestamp, oraRiferimento),
       dueDateKey: (cw.dueDate && cw.dueDate.year && cw.dueDate.month && cw.dueDate.day)
         ? cw.dueDate.year * 10000 + cw.dueDate.month * 100 + cw.dueDate.day
         : 99999999,
@@ -442,63 +479,39 @@ function generaStatisticheClasse() {
   );
 
   const dettaglioMancantiClasse = [];
-
   rawConsegne.forEach(sub => {
     const cw = mappaCompiti[sub.courseWorkId];
     const st = mappaStudenti[String(sub.userId)];
     if (!cw || !st) return;
-
-    st.totaleLavori++;
-    const stato = sub.state;
-    const link = sub.alternateLink || cw.alternateLink;
-
-    if (stato === 'CREATED' || stato === 'NEW') {
-      st.daConsegnare++;
-      cw.daConsegnare++;
+    const stato = classificaConsegna_(cw, sub, cfg.regoleAllegati);
+    registraConsegna_(st, cw, stato, sub.late === true);
+    if (['Non consegnato', 'Ritirato', 'Consegnato senza allegato'].includes(stato)) {
       dettaglioMancantiClasse.push([
         nomeCorsoCompleto, String(cfg.courseId), st.etichetta, st.email, st.userId,
-        'Non consegnato', cw.title, cw.topicName, cw.dueDateStr, link
+        stato, cw.title, cw.topicName, cw.dueDateStr, sub.alternateLink || cw.alternateLink,
+        String(cw.id), cw.statoScadenza,
+        cw.dueTimestamp === null ? '' : new Date(cw.dueTimestamp).toISOString(),
+        reportId
       ]);
-    } else if (stato === 'RECLAIMED_BY_STUDENT') {
-      st.ritirati++;
-      cw.ritirati++;
-      dettaglioMancantiClasse.push([
-        nomeCorsoCompleto, String(cfg.courseId), st.etichetta, st.email, st.userId,
-        'Ritirato', cw.title, cw.topicName, cw.dueDateStr, link
-      ]);
-    } else if (stato === 'TURNED_IN' || stato === 'RETURNED' || stato === 'STUDENT_EDITED_AFTER_TURN_IN') {
-      let haAllegato = true;
-      if (cw.workType === 'ASSIGNMENT') {
-        const atts = sub.assignmentSubmission && sub.assignmentSubmission.attachments;
-        haAllegato = Array.isArray(atts) && atts.length > 0;
-      }
-
-      if (haAllegato) {
-        st.consegnato++;
-        if (sub.late === true) {
-          st.inRitardo++;
-          cw.inRitardo++;
-        } else {
-          cw.puntuali++;
-        }
-      } else {
-        st.noAllegato++;
-        cw.noAllegato++;
-        dettaglioMancantiClasse.push([
-          nomeCorsoCompleto, String(cfg.courseId), st.etichetta, st.email, st.userId,
-          'Consegnato senza allegato', cw.title, cw.topicName, cw.dueDateStr, link
-        ]);
-      }
     }
   });
 
-  const { sheet: statsSheet, creata } = scriviFoglioStatistiche_(
-    ss, tz, cfg.courseId, nomeCorsoCompleto, cfg, listaStudenti, compitiFiltrati
-  );
-
-  scriviFoglioMancanti_(ss, tz, cfg.courseId, dettaglioMancantiClasse);
-
-  SpreadsheetApp.flush();
+  // Protegge la scrittura coordinata di report, dettaglio e registro.
+  const lock = LockService.getDocumentLock();
+  if (!lock || !lock.tryLock(10000)) {
+    notifica_('Documento occupato', 'Attendi il completamento dell’operazione in corso e riprova.');
+    return;
+  }
+  let statsSheet, creata;
+  try {
+    ({ sheet: statsSheet, creata } = scriviFoglioStatistiche_(
+      ss, tz, cfg.courseId, nomeCorsoCompleto, cfg, listaStudenti, compitiFiltrati,
+      reportId, oraRiferimento
+    ));
+    scriviFoglioMancanti_(ss, tz, cfg.courseId, dettaglioMancantiClasse);
+  } finally {
+    try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  }
   ss.setActiveSheet(statsSheet);
   rimuoviFoglio1SeVuoto_(ss);
 
@@ -509,9 +522,54 @@ function generaStatisticheClasse() {
   );
 }
 
-function scriviFoglioStatistiche_(ss, tz, courseId, nomeCorsoCompleto, cfg, listaStudenti, compitiFiltrati) {
+function classificaScadenza_(timestamp, oraRiferimento) {
+  if (!Number.isFinite(timestamp)) return SENZA_SCADENZA;
+  return timestamp <= oraRiferimento ? SCADUTO : APERTO;
+}
+
+function classificaConsegna_(compito, sub, regoleAllegati) {
+  if (sub.state === 'CREATED' || sub.state === 'NEW') return 'Non consegnato';
+  if (sub.state === 'RECLAIMED_BY_STUDENT') return 'Ritirato';
+  if (['TURNED_IN', 'RETURNED', 'STUDENT_EDITED_AFTER_TURN_IN'].includes(sub.state)) {
+    const allegati = sub.assignmentSubmission && sub.assignmentSubmission.attachments;
+    if (richiedeAllegato_(compito, regoleAllegati) && !(Array.isArray(allegati) && allegati.length > 0)) {
+      return 'Consegnato senza allegato';
+    }
+    return 'Consegnato';
+  }
+  return 'Altro';
+}
+
+function registraConsegna_(st, cw, stato, inRitardo) {
+  st.totaleLavori++;
+  if (cw.statoScadenza === SCADUTO) st.totaleScaduti++;
+  if (stato === 'Consegnato') {
+    st.consegnato++;
+    if (cw.statoScadenza === SCADUTO) st.consegnatiScaduti++;
+    if (inRitardo) { st.inRitardo++; cw.inRitardo++; }
+    else cw.puntuali++;
+    return;
+  }
+  const contatore = {
+    'Non consegnato': 'daConsegnare',
+    'Ritirato': 'ritirati',
+    'Consegnato senza allegato': 'noAllegato'
+  }[stato];
+  if (!contatore) return;
+  st[contatore]++;
+  cw[contatore]++;
+  if (cw.statoScadenza === SCADUTO) st.mancantiScaduti++;
+  else if (cw.statoScadenza === APERTO) st.mancantiAperti++;
+  else st.mancantiSenzaScadenza++;
+}
+
+function scriviFoglioStatistiche_(ss, tz, courseId, nomeCorsoCompleto, cfg, listaStudenti, compitiFiltrati, reportId, oraRiferimento) {
   const numCompitiFiltrati = compitiFiltrati.length;
   const { sheet, creata } = getOrCreateFoglioClasse_(ss, courseId, nomeCorsoCompleto);
+
+  if (sheet.getMaxColumns() < STATS_COLUMNS) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), STATS_COLUMNS - sheet.getMaxColumns());
+  }
 
   const oldFilter = sheet.getFilter();
   if (oldFilter) oldFilter.remove();
@@ -521,11 +579,12 @@ function scriviFoglioStatistiche_(ss, tz, courseId, nomeCorsoCompleto, cfg, list
   sheet.clearFormats();
   sheet.clearConditionalFormatRules();
 
-  const ora = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm');
+  const ora = Utilities.formatDate(new Date(oraRiferimento), tz, 'dd/MM/yyyy HH:mm');
   const descFiltri = costruisciDescrizioneFiltri_(cfg);
   const numStudenti = listaStudenti.length;
   const firstDataRow = 5;
   const lastDataRow = firstDataRow + numStudenti - 1;
+  if (sheet.getMaxRows() < lastDataRow) sheet.insertRowsAfter(sheet.getMaxRows(), lastDataRow - sheet.getMaxRows());
 
   sheet.getRange('A1:I1').merge()
     .setValue(`CLASSE: ${nomeCorsoCompleto}   |   Aggiornato: ${ora}   |   Filtri: ${descFiltri}`)
@@ -601,6 +660,7 @@ function scriviFoglioStatistiche_(ss, tz, courseId, nomeCorsoCompleto, cfg, list
     s.ritirati
   ]);
   const valoriI = listaStudenti.map(s => [s.inRitardo]);
+  const valoriId = listaStudenti.map(s => [String(s.userId).trim()]);
   const formuleGH = listaStudenti.map((_, idx) => {
     const r = firstDataRow + idx;
     return [
@@ -613,12 +673,47 @@ function scriviFoglioStatistiche_(ss, tz, courseId, nomeCorsoCompleto, cfg, list
   sheet.getRange(firstDataRow, 7, numStudenti, 2).setFormulas(formuleGH);
   sheet.getRange(firstDataRow, 9, numStudenti, 1).setValues(valoriI);
 
+  // L'ID resta un testo (anche oltre la precisione numerica di Sheets).
+  // È nella stessa riga del riepilogo e viene incluso nel filtro.
+  sheet.getRange(STATS_REPORT_ID_CELL).setNumberFormat('@').setValue(reportId);
+  sheet.getRange(STATS_SNAPSHOT_CELL).setNumberFormat('@').setValue(new Date(oraRiferimento).toISOString());
+  sheet.getRange(4, STATS_STUDENT_ID_COLUMN)
+    .setNumberFormat('@').setValue(STATS_STUDENT_ID_HEADER);
+  sheet.getRange(firstDataRow, STATS_STUDENT_ID_COLUMN, numStudenti, 1)
+    .setNumberFormat('@').setValues(valoriId);
+
   sheet.getRange(firstDataRow, 1, numStudenti, 1).setHorizontalAlignment('left');
   sheet.getRange(firstDataRow, 2, numStudenti, 5).setNumberFormat('0').setHorizontalAlignment('right');
   sheet.getRange(firstDataRow, 7, numStudenti, 2).setNumberFormat('0.00').setHorizontalAlignment('right');
   sheet.getRange(firstDataRow, 9, numStudenti, 1).setNumberFormat('0').setHorizontalAlignment('right');
 
-  sheet.getRange(4, 1, numStudenti + 1, 9).createFilter();
+  // K:P distingue tutti i lavori da regolarizzare e la percentuale sui soli scaduti.
+  const intestazioniScadenze = ['Scaduti da reg.', 'Aperti da reg.', 'Senza scad. da reg.',
+    'Tot. lavori scaduti', 'Consegnati scaduti', '% consegnato scaduti'];
+  sheet.getRange(4, 11, 1, 6).setValues([intestazioniScadenze])
+    .setFontWeight('bold').setBackground('#F3F3F3').setWrap(true).setHorizontalAlignment('center');
+  sheet.setRowHeight(4, 42);
+  sheet.getRange(2, 11, 1, 6).setValues([['Totale scaduti da reg.', 'Totale aperti da reg.',
+    'Totale senza scad.', 'Tot. lavori scaduti', 'Tot. consegnati scaduti', 'Media % scaduti']])
+    .setFontWeight('bold').setBackground('#E8EEF5').setWrap(true).setHorizontalAlignment('center');
+  sheet.getRange(3, 11, 1, 6).setValues([[
+    ...['K','L','M','N','O'].map(c => `=SUM(${c}${firstDataRow}:${c}${lastDataRow})`),
+    `=IFERROR(ROUND(AVERAGE(P${firstDataRow}:P${lastDataRow}); 2); "")`
+  ]]).setFontWeight('bold').setBackground('#F8FAFC');
+  sheet.getRange(firstDataRow, 11, numStudenti, 5).setValues(listaStudenti.map(st => [
+    st.mancantiScaduti, st.mancantiAperti, st.mancantiSenzaScadenza, st.totaleScaduti, st.consegnatiScaduti
+  ])).setNumberFormat('0');
+  sheet.getRange(firstDataRow, 16, numStudenti, 1).setFormulas(listaStudenti.map((_, idx) => {
+    const r = firstDataRow + idx;
+    return [`=IF(N${r}>0; ROUND(O${r}/N${r}*100; 2); "")`];
+  })).setNumberFormat('0.00');
+  sheet.getRange('P3').setNumberFormat('0.00');
+  for (let col = 11; col <= STATS_COLUMNS; col++) sheet.setColumnWidth(col, 128);
+  sheet.setRowHeight(2, 42);
+
+  // L'intervallo include J e tutti i nuovi contatori: ordinare usando questo filtro.
+  sheet.getRange(4, 1, numStudenti + 1, STATS_COLUMNS).createFilter();
+  sheet.hideColumns(STATS_STUDENT_ID_COLUMN);
   sheet.setFrozenRows(4);
 
   const regolaGradiente = SpreadsheetApp.newConditionalFormatRule()
@@ -688,10 +783,9 @@ function scriviFoglioStatistiche_(ss, tz, courseId, nomeCorsoCompleto, cfg, list
   sheet.insertChart(barChart);
 
   // Tabella analisi consegne per singolo compito (sotto il grafico studenti)
-  const oraMs = Date.now();
   const compitiOrdinati = compitiFiltrati
     .map(c => Object.assign({}, c, {
-      scaduto: c.dueTimestamp !== null && c.dueTimestamp < oraMs,
+      scaduto: c.statoScadenza === SCADUTO,
       mancantiTot: c.daConsegnare + c.ritirati + c.noAllegato
     }))
     .sort((a, b) => {
@@ -749,7 +843,7 @@ function scriviFoglioStatistiche_(ss, tz, courseId, nomeCorsoCompleto, cfg, list
       ? `=IF(C${r}+D${r}+E${r}>0; ROUND((C${r}/(C${r}+D${r}+E${r}))*100; 1); 0)`
       : '';
     const diagnosi = c.dueTimestamp === null
-      ? 'Senza scad.'
+      ? 'Senza scad. certa'
       : (!c.scaduto
         ? 'Aperto'
         : `=IF(G${r}<AVERAGE($G$${tasksFirstRow}:$G$${tasksLastRow})-20; "Anomalia compito"; IF(G${r}>=80; "Regolare"; "In linea"))`);
@@ -799,84 +893,50 @@ function scriviFoglioStatistiche_(ss, tz, courseId, nomeCorsoCompleto, cfg, list
 
 function scriviFoglioMancanti_(ss, tz, courseId, dettaglioMancantiClasse) {
   const courseIdStr = String(courseId).trim();
-  const headers = [
-    'Classe', 'ID Corso', 'Studente', 'Email', 'ID Studente',
-    'Stato', 'Compito', 'Argomento', 'Scadenza', 'Link Classroom'
-  ];
-
+  const headers = MISSING_HEADERS;
   let sheet = ss.getSheetByName(MISSING_SHEET_NAME);
   const righeAltreClassi = [];
 
   if (!sheet) {
     sheet = ss.insertSheet(MISSING_SHEET_NAME, 1);
   } else {
-    if (sheet.getLastRow() >= 2 && sheet.getLastColumn() >= headers.length) {
-      const primeIntestazioni = sheet.getRange(1, 1, 1, 2).getValues()[0];
-      if (String(primeIntestazioni[0] || '').trim() === 'Classe' &&
-          String(primeIntestazioni[1] || '').trim() === 'ID Corso') {
-        const esistenti = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues();
+    if (sheet.getLastRow() >= 1) {
+      const larghezza = sheet.getLastColumn();
+      if (larghezza < 10) throw new Error('Dettaglio_Mancanti in formato non riconosciuto: creare un backup prima di migrare.');
+      const numeroColonne = Math.min(larghezza, headers.length);
+      const esistentiHeaders = sheet.getRange(1, 1, 1, numeroColonne).getValues()[0];
+      if (!esistentiHeaders.every((h,i) => String(h || '').trim() === headers[i])) {
+        throw new Error('Intestazioni Dettaglio_Mancanti non riconosciute: report non aggiornato.');
+      }
+      if (sheet.getLastRow() >= 2) {
+        const esistenti = sheet.getRange(2, 1, sheet.getLastRow() - 1, numeroColonne).getValues();
         esistenti.forEach(r => {
-          if (String(r[1] || '').trim() !== courseIdStr && String(r[0] || '').trim() !== '') {
-            const scadenzaStr = (r[8] instanceof Date && !isNaN(r[8].getTime()))
-              ? Utilities.formatDate(r[8], tz, 'dd/MM/yyyy')
-              : String(r[8] || '').trim();
-            righeAltreClassi.push([
-              String(r[0] || ''),
-              String(r[1] || '').trim(),
-              String(r[2] || ''),
-              String(r[3] || ''),
-              String(r[4] || '').trim(),
-              String(r[5] || ''),
-              String(r[6] || ''),
-              String(r[7] || ''),
-              scadenzaStr,
-              String(r[9] || '')
-            ]);
-          }
+          if (String(r[1] || '').trim() === courseIdStr || !String(r[0] || '').trim()) return;
+          const copia = headers.map((_,i) => i < r.length ? String(r[i] ?? '') : '');
+          if (r[8] instanceof Date && !isNaN(r[8].getTime())) copia[8] = Utilities.formatDate(r[8], tz, 'dd/MM/yyyy');
+          righeAltreClassi.push(copia);
         });
       }
     }
-
     const oldFilter = sheet.getFilter();
     if (oldFilter) oldFilter.remove();
     sheet.clear();
     sheet.clearFormats();
   }
-
+  if (sheet.getMaxColumns() < headers.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
   const tutteLeRighe = righeAltreClassi.concat(dettaglioMancantiClasse);
-  tutteLeRighe.sort((a, b) => {
-    const cmpClasse = String(a[0]).localeCompare(String(b[0]), 'it', { sensitivity: 'base' });
-    if (cmpClasse !== 0) return cmpClasse;
-    const cmpSt = String(a[2]).localeCompare(String(b[2]), 'it', { sensitivity: 'base' });
-    if (cmpSt !== 0) return cmpSt;
-    return parseDueDateStrToKey_(a[8], tz) - parseDueDateStrToKey_(b[8], tz);
-  });
-
-  sheet.getRange(1, 1, 1, headers.length).setValues([headers])
-    .setFontWeight('bold')
-    .setBackground('#1F4E78')
-    .setFontColor('#FFFFFF');
-
-  if (tutteLeRighe.length > 0) {
-    sheet.getRange(2, 2, tutteLeRighe.length, 1).setNumberFormat('@');
-    sheet.getRange(2, 5, tutteLeRighe.length, 1).setNumberFormat('@');
-    sheet.getRange(2, 9, tutteLeRighe.length, 1).setNumberFormat('@');
-
-    sheet.getRange(2, 1, tutteLeRighe.length, headers.length).setValues(tutteLeRighe);
-    sheet.getRange(1, 1, tutteLeRighe.length + 1, headers.length).createFilter();
+  tutteLeRighe.sort((a,b) => String(a[0]).localeCompare(String(b[0]), 'it', {sensitivity:'base'}) ||
+    String(a[2]).localeCompare(String(b[2]), 'it', {sensitivity:'base'}) ||
+    parseDueDateStrToKey_(a[8], tz) - parseDueDateStrToKey_(b[8], tz));
+  if (sheet.getMaxRows() < tutteLeRighe.length + 1) sheet.insertRowsAfter(sheet.getMaxRows(), tutteLeRighe.length + 1 - sheet.getMaxRows());
+  sheet.getRange(1,1,1,headers.length).setValues([headers]).setFontWeight('bold').setBackground('#1F4E78').setFontColor('#FFFFFF');
+  if (tutteLeRighe.length) {
+    for (const col of [2,5,9,11,12,13,14]) sheet.getRange(2,col,tutteLeRighe.length,1).setNumberFormat('@');
+    sheet.getRange(2,1,tutteLeRighe.length,headers.length).setValues(tutteLeRighe);
+    sheet.getRange(1,1,tutteLeRighe.length+1,headers.length).createFilter();
   }
-
   sheet.setFrozenRows(1);
-  sheet.setColumnWidth(1, 200);
-  sheet.setColumnWidth(2, 130);
-  sheet.setColumnWidth(3, 220);
-  sheet.setColumnWidth(4, 230);
-  sheet.setColumnWidth(5, 160);
-  sheet.setColumnWidth(6, 175);
-  sheet.setColumnWidth(7, 290);
-  sheet.setColumnWidth(8, 170);
-  sheet.setColumnWidth(9, 100);
-  sheet.setColumnWidth(10, 260);
+  [200,130,220,230,160,175,290,170,100,260,160,150,180,180].forEach((w,i) => sheet.setColumnWidth(i+1,w));
 }
 
 // ============================================================================
@@ -912,21 +972,25 @@ function processaEmailSottoSoglia_(modalita) {
 
   if (!statsSheet && cfg.courseId) {
     statsSheet = trovaFoglioPerCourseId_(ss, cfg.courseId);
-    if (statsSheet) {
-      targetCourseId = String(cfg.courseId).trim();
-    } else if (cfg.nomeCorsoFallback) {
-      const possibile = ss.getSheetByName(pulisciNomeFoglio_(cfg.nomeCorsoFallback, cfg.courseId));
-      if (possibile && !isSheetRiservato_(possibile)) {
-        statsSheet = possibile;
-        targetCourseId = getMetaCourseId_(possibile) || String(cfg.courseId).trim();
-      }
-    }
+    if (statsSheet) targetCourseId = getMetaCourseId_(statsSheet);
   }
 
   if (!statsSheet || statsSheet.getLastRow() < 5) {
     notifica_(
       'Scheda classe non trovata',
       'Apri la scheda della classe (es. "3A Informatica") oppure seleziona la classe in Config!B2 ed esegui prima "4. Aggiorna statistiche classe".'
+    );
+    return;
+  }
+
+  // Una scheda senza ID del corso o senza la nuova colonna J non è sicura:
+  // non recuperiamo destinatari dal nome della classe o dello studente.
+  if (!targetCourseId ||
+      statsSheet.getMaxColumns() < STATS_COLUMNS ||
+      statsSheet.getRange(4, STATS_STUDENT_ID_COLUMN).getValue() !== STATS_STUDENT_ID_HEADER) {
+    notifica_(
+      'Aggiorna prima la classe',
+      'Report precedente o privo di identificativi univoci. Seleziona il corso in Config!B2 ed esegui "4. Aggiorna statistiche classe" prima di preparare o inviare email.'
     );
     return;
   }
@@ -942,147 +1006,362 @@ function processaEmailSottoSoglia_(modalita) {
   const matchCorso = banner.match(/^CLASSE:\s*(.*?)\s+\|\s+Aggiornato:/);
   const nomeCorso = matchCorso ? matchCorso[1].trim() : statsSheet.getName();
 
-  // Legge il numero esatto di studenti dalla cella A3 (evita di leggere la tabella compiti sotto)
-  const numRows = Number(statsSheet.getRange('A3').getValue()) || 0;
-  if (numRows <= 0) {
-    notifica_('Nessuno studente', `La scheda "${statsSheet.getName()}" non contiene dati studenti validi.`);
+  // Legge soltanto le righe studenti, includendo la colonna tecnica J.
+  const numRows = Number(statsSheet.getRange('A3').getValue());
+  if (!Number.isInteger(numRows) || numRows <= 0 ||
+      numRows > statsSheet.getLastRow() - 4) {
+    notifica_('Dati studenti non validi', 'Aggiorna le statistiche della classe prima di continuare.');
     return;
   }
-  const righeStats = statsSheet.getRange(5, 1, numRows, 9).getValues();
-
-  const mancantiPerNome = {};
-  const emailPerNome = {};
-
-  if (missingSheet && missingSheet.getLastRow() >= 2) {
-    const primeIntestazioni = missingSheet.getRange(1, 1, 1, 2).getValues()[0];
-    if (String(primeIntestazioni[0] || '').trim() !== 'Classe' ||
-        String(primeIntestazioni[1] || '').trim() !== 'ID Corso') {
-      notifica_(
-        'Aggiorna prima la classe',
-        `Il foglio "${MISSING_SHEET_NAME}" è nel vecchio formato a 8 colonne. Riesegui "4. Aggiorna statistiche classe" per "${nomeCorso}" prima di preparare o inviare email.`
-      );
-      return;
-    }
-
-    const righeManc = missingSheet.getRange(2, 1, missingSheet.getLastRow() - 1, 10).getValues();
-    righeManc.forEach(r => {
-      const classeRow = String(r[0] || '').trim();
-      const courseIdRow = String(r[1] || '').trim();
-      const corrisponde = targetCourseId
-        ? (courseIdRow === targetCourseId)
-        : (classeRow === nomeCorso);
-      if (!corrisponde) return;
-
-      const studente = String(r[2] || '').trim();
-      const email = String(r[3] || '').trim();
-      const stato = String(r[5] || '').trim();
-      const titolo = String(r[6] || '').trim();
-      const argomento = String(r[7] || '').trim();
-      const scadenza = (r[8] instanceof Date && !isNaN(r[8].getTime()))
-        ? Utilities.formatDate(r[8], tz, 'dd/MM/yyyy')
-        : String(r[8] || '').trim();
-      const link = String(r[9] || '').trim();
-
-      if (email && !emailPerNome[studente]) {
-        emailPerNome[studente] = email;
-      }
-
-      if (!cfg.includiRitiratiNoAllegato && stato !== 'Non consegnato') {
-        return;
-      }
-
-      if (!mancantiPerNome[studente]) mancantiPerNome[studente] = [];
-      mancantiPerNome[studente].push({ stato, titolo, argomento, scadenza, link });
-    });
+  const reportId = idClassroomTestuale_(statsSheet.getRange(STATS_REPORT_ID_CELL).getValue());
+  const snapshot = idClassroomTestuale_(statsSheet.getRange(STATS_SNAPSHOT_CELL).getValue());
+  const oraRiferimento = Date.parse(snapshot);
+  if (!reportId || !Number.isFinite(oraRiferimento) || oraRiferimento > Date.now()) {
+    notifica_('Aggiorna prima la classe', 'Il report non contiene una data di riferimento e un ID report validi.');
+    return;
+  }
+  const righeStats = statsSheet.getRange(5, 1, numRows, STATS_COLUMNS).getValues();
+  if (!missingSheet || missingSheet.getLastColumn() < MISSING_HEADERS.length) {
+    notifica_('Aggiorna prima la classe', 'Dettaglio_Mancanti assente o incompleto. Rigenera il report.');
+    return;
   }
 
-  const studentiSottoSoglia = [];
-  righeStats.forEach(r => {
-    const nome = String(r[0] || '').trim();
-    const totaleLavori = Number(r[1]);
-    const percConsegnato = Number(r[7]);
-    if (!nome || totaleLavori <= 0 || isNaN(percConsegnato)) return;
+  const intestazioniManc = missingSheet.getRange(1, 1, 1, MISSING_HEADERS.length).getValues()[0];
+  if (!MISSING_HEADERS.every((h, i) => String(intestazioniManc[i] || '').trim() === h)) {
+    notifica_('Aggiorna prima la classe', 'Dettaglio_Mancanti non ha il formato con ID Corso e ID Studente. Rigenera il report.');
+    return;
+  }
+  const righeManc = missingSheet.getLastRow() >= 2
+    ? missingSheet.getRange(2, 1, missingSheet.getLastRow() - 1, MISSING_HEADERS.length).getValues()
+    : [];
 
-    if (percConsegnato < cfg.sogliaEmail) {
-      studentiSottoSoglia.push({
-        nome: nome,
-        email: emailPerNome[nome] || '',
-        totaleLavori: totaleLavori,
-        consegnato: Number(r[2]),
-        noAllegato: Number(r[3]),
-        daConsegnare: Number(r[4]),
-        ritirati: Number(r[5]),
-        percConsegnato: percConsegnato,
-        lavori: mancantiPerNome[nome] || []
-      });
-    }
-  });
+  let studentiSottoSoglia;
+  try {
+    studentiSottoSoglia = preparaStudentiSottoSogliaPerId_(
+      righeStats, righeManc, targetCourseId, cfg, tz, reportId, oraRiferimento
+    );
+  } catch (err) {
+    notifica_(
+      'Dati non coerenti - operazione annullata',
+      err.message + '\nRigenera le statistiche della classe prima di preparare o inviare email.'
+    );
+    return;
+  }
 
   if (studentiSottoSoglia.length === 0) {
-    notifica_('Nessuno studente sotto soglia', `Nel corso "${nomeCorso}" tutti gli studenti hanno Perc. Consegnato >= ${cfg.sogliaEmail}%.`);
+    notifica_('Nessun promemoria necessario', `Nel corso "${nomeCorso}" non ci sono studenti sotto soglia con attività scadute e da regolarizzare secondo i filtri. Aggiorna il report per includere le nuove scadenze.`);
     return;
   }
 
-  const destinatari = studentiSottoSoglia.filter(s => s.email && s.email.includes('@'));
-  const senzaEmail = studentiSottoSoglia.filter(s => !s.email || !s.email.includes('@'));
-
-  if (destinatari.length === 0) {
-    notifica_(
-      'Email non disponibili',
-      `Trovati studenti sotto soglia in "${nomeCorso}", ma nessuno ha un indirizzo email visibile (verifica di aver aggiornato la classe con questa versione e i permessi Google Workspace).`
+  // La fonte dell'indirizzo è l'elenco studenti aggiornato di Classroom.
+  // Non fidarsi di email copiate o modificate nel foglio dei mancanti.
+  let studentiAttuali;
+  try {
+    studentiAttuali = fetchAllPages_(
+      params => Classroom.Courses.Students.list(targetCourseId, params),
+      'students',
+      { pageSize: 100, fields: 'students(userId,profile(emailAddress)),nextPageToken' },
+      'Verifica destinatari per ID studente'
     );
+  } catch (err) {
+    notifica_('Verifica destinatari non riuscita', 'Non è stato possibile verificare gli indirizzi in Classroom. Nessuna email o bozza è stata generata.');
     return;
   }
 
-  const oggetto = (cfg.oggettoEmail || 'Promemoria consegne mancanti - {{CORSO}}')
-    .replace(/\{\{CORSO\}\}/g, nomeCorso);
+  const { destinatari: verificati, esclusi } = associaEmailPerId_(studentiSottoSoglia, studentiAttuali);
+  if (!verificati.length) {
+    notifica_('Nessun destinatario verificato', esclusi.map(s => `${s.nome}: ${s.motivo}`).join('\n'));
+    return;
+  }
 
+  let anteprima;
+  try {
+    anteprima = filtraNotificheGiaRegistrate_(verificati, targetCourseId, leggiRegistroNotifiche_(ss));
+  } catch (err) {
+    notifica_('Registro non valido - operazione annullata', err.message);
+    return;
+  }
+  if (!anteprima.destinatari.length) {
+    notifica_('Nessun nuovo promemoria', 'Le attività eleggibili sono già registrate come notificate, in bozza o da verificare. Non verranno ripetute automaticamente.');
+    return;
+  }
+  const oggetto = (cfg.oggettoEmail || 'Promemoria consegne mancanti - {{CORSO}}').replace(/\{\{CORSO\}\}/g, nomeCorso);
+  if (modalita !== 'BOZZA' && modalita !== 'INVIO') {
+    notifica_('Modalità non valida', 'Nessuna notifica generata.');
+    return;
+  }
+
+  // Una finestra alert sospende lo script: non mantenere un lock durante la conferma.
   if (modalita === 'INVIO') {
     const quotaResidua = MailApp.getRemainingDailyQuota();
-    if (destinatari.length > quotaResidua) {
-      notifica_(
-        'Quota email insufficiente',
-        `Devi inviare ${destinatari.length} email, ma la quota giornaliera residua è di ${quotaResidua}. Usa "Crea bozze Gmail" oppure riprova domani.`
-      );
+    if (anteprima.destinatari.length > quotaResidua) {
+      notifica_('Quota email insufficiente', 'Usa le bozze oppure riprova quando la quota sarà disponibile.');
       return;
     }
-
     const ui = SpreadsheetApp.getUi();
-    const anteprimaNomi = destinatari.slice(0, 8).map(d => `- ${d.nome} (${d.percConsegnato}%)`).join('\n');
-    const extra = destinatari.length > 8 ? `\n... e altri ${destinatari.length - 8}` : '';
-    const risposta = ui.alert(
-      'Conferma invio email dirette',
-      `Classe: ${nomeCorso} (scheda "${statsSheet.getName()}")\nStai per INVIARE ${destinatari.length} email (soglia < ${cfg.sogliaEmail}%).\nOggetto: ${oggetto}\n\nDestinatari:\n${anteprimaNomi}${extra}\n\nVuoi procedere?`,
-      ui.ButtonSet.YES_NO
-    );
+    const lista = anteprima.destinatari.slice(0,8).map(d =>
+      `- ${d.nome} <${d.email}> (${d.percScaduti}% sui lavori scaduti; ${d.lavori.length} nuovi)`).join('\n');
+    const extra = anteprima.destinatari.length > 8 ? '\n... e altri ' + (anteprima.destinatari.length - 8) : '';
+    const risposta = ui.alert('Conferma invio email dirette',
+      `Classe: ${nomeCorso}\nNuovi promemoria: ${anteprima.destinatari.length}\nAttività già registrate escluse: ${anteprima.saltati}\nOggetto: ${oggetto}\n\n${lista}${extra}\n\nProcedere?`,
+      ui.ButtonSet.YES_NO);
     if (risposta !== ui.Button.YES) return;
   }
 
-  let creati = 0;
+  const lock = LockService.getDocumentLock();
+  if (!lock || !lock.tryLock(10000)) {
+    notifica_('Documento occupato', 'Un’altra operazione è in corso. Riprova tra poco.');
+    return;
+  }
+
+  let creati = 0, saltati = anteprima.saltati, preparati = 0;
   const errori = [];
-
-  destinatari.forEach(s => {
-    const { textBody, htmlBody } = costruisciCorpoEmail_(s, nomeCorso, cfg.firmaEmail);
-    try {
-      if (modalita === 'BOZZA') {
-        GmailApp.createDraft(s.email, oggetto, textBody, { htmlBody: htmlBody });
-      } else {
-        GmailApp.sendEmail(s.email, oggetto, textBody, { htmlBody: htmlBody });
-      }
-      creati++;
-    } catch (err) {
-      errori.push(`${s.nome} (${s.email}): ${err.message}`);
+  try {
+    // Se il report è stato rigenerato durante la conferma, non usare l'anteprima.
+    if (statsSheet.getRange(STATS_REPORT_ID_CELL).getValue() !== reportId ||
+        statsSheet.getRange(STATS_SNAPSHOT_CELL).getValue() !== snapshot) {
+      throw new Error('Il report è cambiato: aggiorna e riapri la procedura.');
     }
-  });
+    // Rilettura sotto lock: un’altra esecuzione potrebbe avere registrato le stesse attività.
+    const archivio = leggiRegistroNotifiche_(ss);
+    const finale = filtraNotificheGiaRegistrate_(anteprima.destinatari, targetCourseId, archivio);
+    saltati += finale.saltati;
+    preparati = finale.destinatari.length;
+    if (modalita === 'INVIO' && preparati > MailApp.getRemainingDailyQuota()) throw new Error('Quota insufficiente al momento dell’invio.');
 
-  let riepilogo = `Classe: ${nomeCorso}\n${modalita === 'BOZZA' ? 'Bozze create in Gmail' : 'Email inviate'}: ${creati} su ${destinatari.length}.`;
-  if (senzaEmail.length > 0) {
-    riepilogo += `\n\nSaltati (email mancante): ${senzaEmail.map(s => s.nome).join(', ')}`;
+    if (preparati) {
+      const registro = getOrCreateRegistroNotifiche_(ss);
+      for (const studente of finale.destinatari) {
+        const { textBody, htmlBody } = costruisciCorpoEmail_(studente, nomeCorso, cfg.firmaEmail);
+        // Persistenza prima di Gmail: in caso di interruzione, IN_CORSO impedisce il reinvio.
+        const prenotazione = prenotaNotifica_(registro, targetCourseId, studente, modalita);
+        try {
+          if (modalita === 'BOZZA') GmailApp.createDraft(studente.email, oggetto, textBody, {htmlBody});
+          else GmailApp.sendEmail(studente.email, oggetto, textBody, {htmlBody});
+        } catch (err) {
+          aggiornaStatoNotifica_(registro, prenotazione, 'DA_VERIFICARE');
+          errori.push(studente.nome + ': esito incerto, controllare Gmail e il registro.');
+          continue;
+        }
+        // Se questa scrittura fallisce, le prenotazioni rimangono bloccanti.
+        // Interrompere il lotto: non riprovare automaticamente una chiamata Gmail.
+        aggiornaStatoNotifica_(registro, prenotazione, modalita === 'BOZZA' ? 'BOZZA_CREATA' : 'INVIATA');
+        creati++;
+      }
+    }
+  } catch (err) {
+    errori.push('Operazione interrotta: ' + err.message + '. Verifica Gmail e Registro_Notifiche prima di riprovare.');
+  } finally {
+    try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
   }
-  if (errori.length > 0) {
-    riepilogo += `\n\nErrori:\n${errori.join('\n')}`;
+
+  let riepilogo = `Classe: ${nomeCorso}\n${modalita === 'BOZZA' ? 'Bozze create' : 'Email inviate'}: ${creati} su ${preparati}.\nAttività già registrate, saltate: ${saltati}.`;
+  if (esclusi.length) riepilogo += '\n\nDestinatari non verificati:\n' + esclusi.map(s => s.nome + ': ' + s.motivo).join('\n');
+  if (errori.length) riepilogo += '\n\nAvvisi:\n' + errori.join('\n');
+  notifica_(errori.length ? 'Operazione con avvisi' : 'Operazione completata', riepilogo);
+}
+
+// Gli ID Classroom sono stringhe opache: non convertirli mai in numeri.
+function idClassroomTestuale_(valore) {
+  return typeof valore === 'string' ? valore.trim() : '';
+}
+
+// Funzione di sola elaborazione: valida la relazione corso -> studente -> lavori.
+// Il nome è soltanto un'etichetta e un controllo di coerenza, non una chiave.
+function preparaStudentiSottoSogliaPerId_(righeStats, righeManc, courseId, cfg, tz, reportId, oraRiferimento) {
+  const studenti = new Map();
+  const stati = new Map([
+    ['Non consegnato', 'daConsegnare'],
+    ['Ritirato', 'ritirati'],
+    ['Consegnato senza allegato', 'noAllegato']
+  ]);
+  if (!reportId || !Number.isFinite(oraRiferimento)) throw new Error('Report privo di riferimento temporale.');
+  for (const r of righeStats) {
+    const userId = idClassroomTestuale_(r[9]);
+    const nome = String(r[0] || '').trim();
+    if (!userId || !nome || studenti.has(userId)) throw new Error('ID studente mancante, non testuale o duplicato.');
+    const contatori = [r[1], r[2], r[3], r[4], r[5], ...r.slice(10,15)];
+    if (contatori.length !== 10 || contatori.some(v => typeof v !== 'number' || !Number.isInteger(v) || v < 0) ||
+        r[2]+r[3]+r[4]+r[5] > r[1] || r[10]+r[11]+r[12] !== r[3]+r[4]+r[5] ||
+        r[13] > r[1] || r[14] > r[2] || r[14]+r[10] > r[13] || r[11]+r[12] > r[1]-r[13]) {
+      throw new Error('Contatori del report non validi.');
+    }
+    const verificaPerc = (p,c,t) => typeof p === 'number' && Number.isFinite(p) && p >= 0 && p <= 100 &&
+      Math.abs(p-(t>0?c/t*100:0)) <= 0.005001;
+    if (!verificaPerc(r[7],r[2],r[1]) || (r[13]>0 ? !verificaPerc(r[15],r[14],r[13]) : r[15] !== '')) {
+      throw new Error('Percentuali del report non coerenti.');
+    }
+    studenti.set(userId, {
+      userId, nome, totaleLavori:r[1], consegnato:r[2], noAllegato:r[3], daConsegnare:r[4], ritirati:r[5], percConsegnato:r[7],
+      mancantiScaduti:r[10], mancantiAperti:r[11], mancantiSenzaScadenza:r[12], totaleScaduti:r[13],
+      consegnatiScaduti:r[14], percScaduti:r[15], haDettagli:false, lavori:[],
+      idCompiti: new Set(), conteggiDettagli:{daConsegnare:0,ritirati:0,noAllegato:0,mancantiScaduti:0,mancantiAperti:0,mancantiSenzaScadenza:0}
+    });
   }
-  notifica_('Operazione completata', riepilogo);
+  for (const r of righeManc) {
+    if (String(r[1] || '').trim() !== courseId) continue;
+    if (idClassroomTestuale_(r[1]) !== courseId || idClassroomTestuale_(r[13]) !== reportId) {
+      throw new Error('Il dettaglio non appartiene alla stessa generazione del report.');
+    }
+    const studente = studenti.get(idClassroomTestuale_(r[4]));
+    const workId = idClassroomTestuale_(r[10]);
+    const stato = String(r[5] || '').trim();
+    const statoScadenza = String(r[11] || '').trim();
+    const dataUtc = idClassroomTestuale_(r[12]);
+    const timestamp = dataUtc ? Date.parse(dataUtc) : null;
+    if (!studente || !workId || studente.idCompiti.has(workId) ||
+        String(r[2] || '').trim() !== studente.nome || !stati.has(stato) ||
+        (dataUtc && !Number.isFinite(timestamp)) || classificaScadenza_(timestamp,oraRiferimento) !== statoScadenza) {
+      throw new Error('Record del dettaglio non valido, duplicato o non coerente con il report.');
+    }
+    studente.idCompiti.add(workId);
+    studente.conteggiDettagli[stati.get(stato)]++;
+    const chiave = statoScadenza === SCADUTO ? 'mancantiScaduti' : statoScadenza === APERTO ? 'mancantiAperti' : 'mancantiSenzaScadenza';
+    studente.conteggiDettagli[chiave]++;
+    // Nessun promemoria per lavori aperti o privi di scadenza certa.
+    if (statoScadenza !== SCADUTO || (!cfg.includiRitiratiNoAllegato && stato !== 'Non consegnato')) continue;
+    studente.lavori.push({
+      workId, stato, statoScadenza,
+      titolo:String(r[6] || '').trim(), argomento:String(r[7] || '').trim(),
+      scadenza:r[8] instanceof Date && !isNaN(r[8].getTime()) ? Utilities.formatDate(r[8],tz,'dd/MM/yyyy') : String(r[8] || '').trim(),
+      link:String(r[9] || '').trim()
+    });
+  }
+  const risultati = [];
+  for (const st of studenti.values()) {
+    for (const chiave of Object.keys(st.conteggiDettagli)) {
+      if (st[chiave] !== st.conteggiDettagli[chiave]) throw new Error('Contatori e dettaglio non coincidono per tutti gli ID.');
+    }
+    st.haDettagli = st.lavori.length > 0;
+    if (st.totaleScaduti > 0 && st.percScaduti < cfg.sogliaEmail && st.haDettagli) risultati.push(st);
+  }
+  return risultati;
+}
+
+function chiaveNotifica_(courseId, userId, workId) {
+  if (![courseId,userId,workId].every(v => typeof v === 'string' && v.trim() && v === v.trim())) {
+    throw new Error('Identificativi del promemoria non validi.');
+  }
+  return JSON.stringify([courseId,userId,workId]);
+}
+
+function leggiRegistroNotifiche_(ss) {
+  const sheet = ss.getSheetByName(REGISTRO_NOTIFICHE);
+  if (!sheet) return new Set();
+  if (sheet.getLastRow() < 1 || sheet.getLastColumn() < REGISTRO_HEADERS.length ||
+      !sheet.getRange(1,1,1,REGISTRO_HEADERS.length).getValues()[0].every((v,i) => v === REGISTRO_HEADERS[i])) {
+    throw new Error('Registro_Notifiche non riconosciuto. Non eliminarlo: controllare i dati.');
+  }
+  const righe = sheet.getLastRow() > 1 ? sheet.getRange(2,1,sheet.getLastRow()-1,REGISTRO_HEADERS.length).getValues() : [];
+  const chiavi = new Set();
+  for (const r of righe) {
+    if (r.every(v=>v==='')) throw new Error('Riga vuota nel registro: controllare il foglio.');
+    const k = chiaveNotifica_(r[1],r[2],r[3]);
+    if (r[0] !== k || !STATI_REGISTRO.has(r[5]) || !['BOZZA','INVIO'].includes(r[4]) || chiavi.has(k)) {
+      throw new Error('Registro incoerente: nessun invio eseguito.');
+    }
+    chiavi.add(k); // Anche IN_CORSO e DA_VERIFICARE bloccano duplicati.
+  }
+  return chiavi;
+}
+
+function getOrCreateRegistroNotifiche_(ss) {
+  let sheet = ss.getSheetByName(REGISTRO_NOTIFICHE);
+  if (!sheet) {
+    sheet = ss.insertSheet(REGISTRO_NOTIFICHE);
+    sheet.getRange(1,1,1,REGISTRO_HEADERS.length).setValues([REGISTRO_HEADERS]).setFontWeight('bold').setBackground('#1F4E78').setFontColor('#FFFFFF');
+    sheet.setFrozenRows(1);
+    SpreadsheetApp.flush();
+  }
+  return sheet;
+}
+
+function filtraNotificheGiaRegistrate_(destinatari, courseId, archivio) {
+  let saltati = 0;
+  const risultati = [];
+  // deduplica anche all'interno del lotto corrente.
+  const chiavi = new Set(archivio);
+  for (const studente of destinatari) {
+    const lavori = [];
+    for (const lavoro of studente.lavori) {
+      const k = chiaveNotifica_(courseId,studente.userId,lavoro.workId);
+      if (chiavi.has(k)) { saltati++; continue; }
+      chiavi.add(k);
+      lavori.push(lavoro);
+    }
+    if (lavori.length) risultati.push({...studente,lavori});
+  }
+  return {destinatari:risultati,saltati};
+}
+
+// Chiamare soltanto con DocumentLock acquisito. Scrivere PRIMA di eseguire Gmail.
+function prenotaNotifica_(sheet, courseId, studente, modalita) {
+  const ora = new Date().toISOString();
+  const righe = studente.lavori.map(l => [
+    chiaveNotifica_(courseId,studente.userId,l.workId),courseId,studente.userId,l.workId,modalita,'IN_CORSO',ora
+  ]);
+  if (!righe.length) throw new Error('Nessun nuovo lavoro da registrare.');
+  const prima = sheet.getLastRow()+1;
+  const ultima = prima+righe.length-1;
+  if (sheet.getMaxRows()<ultima) sheet.insertRowsAfter(sheet.getMaxRows(),ultima-sheet.getMaxRows());
+  sheet.getRange(prima,1,righe.length,REGISTRO_HEADERS.length).setNumberFormat('@').setValues(righe);
+  SpreadsheetApp.flush();
+  return {prima,numero:righe.length};
+}
+
+function aggiornaStatoNotifica_(sheet,prenotazione,stato) {
+  if (!STATI_REGISTRO.has(stato)) throw new Error('Stato del registro non valido.');
+  const ora = new Date().toISOString();
+  sheet.getRange(prenotazione.prima,6,prenotazione.numero,2).setNumberFormat('@')
+    .setValues(Array.from({length:prenotazione.numero},()=>[stato,ora]));
+  SpreadsheetApp.flush();
+}
+
+function emailSingolaValida_(email) {
+  // Gmail accetta liste di destinatari: qui ne consentiamo uno solo.
+  return /^[^\s@,;<>"()]+@[^\s@,;<>"()]+$/.test(email);
+}
+
+// Associa ciascun ID all'indirizzo attuale di Classroom. Un indirizzo
+// ambiguo, assente o non disponibile non viene mai sostituito dal nome.
+function associaEmailPerId_(studentiSottoSoglia, studentiAttuali) {
+  const profiliPerId = new Map();
+  const idAmbigui = new Set();
+  const idPerEmail = new Map();
+  const emailAmbigue = new Set();
+
+  for (const st of studentiAttuali) {
+    const id = idClassroomTestuale_(st.userId);
+    if (!id) continue;
+    const email = String((st.profile || {}).emailAddress || '').trim();
+    if (profiliPerId.has(id)) idAmbigui.add(id);
+    else profiliPerId.set(id, email);
+
+    if (emailSingolaValida_(email)) {
+      const chiave = email.toLowerCase();
+      if (idPerEmail.has(chiave) && idPerEmail.get(chiave) !== id) {
+        emailAmbigue.add(chiave);
+      } else {
+        idPerEmail.set(chiave, id);
+      }
+    }
+  }
+
+  const destinatari = [];
+  const esclusi = [];
+  for (const studente of studentiSottoSoglia) {
+    const id = studente.userId;
+    const email = profiliPerId.get(id) || '';
+    let motivo = '';
+    if (!studente.haDettagli) motivo = 'Nessun dettaglio da regolarizzare associato all’ID';
+    else if (!profiliPerId.has(id)) motivo = 'ID non presente nella classe attuale';
+    else if (idAmbigui.has(id)) motivo = 'ID duplicato nella risposta di Classroom';
+    else if (!emailSingolaValida_(email)) motivo = 'Email non disponibile o non valida';
+    else if (emailAmbigue.has(email.toLowerCase())) motivo = 'Email condivisa da più ID';
+    if (motivo) esclusi.push({ ...studente, motivo });
+    else destinatari.push({ ...studente, email });
+  }
+  return { destinatari, esclusi };
 }
 
 function costruisciCorpoEmail_(studente, nomeCorso, firma) {
@@ -1109,13 +1388,13 @@ function costruisciCorpoEmail_(studente, nomeCorso, firma) {
     elencoHtml = '<p><em>Nessun dettaglio specifico disponibile.</em></p>';
   }
 
-  const percStr = studente.percConsegnato.toFixed(2).replace('.', ',');
+  const percStr = studente.percScaduti.toFixed(2).replace('.', ',');
 
   const textBody =
     `Ciao ${studente.nome},\n\n` +
     `ti scrivo un promemoria per il corso "${nomeCorso}".\n` +
-    `Al momento risultano consegnati ${studente.consegnato} lavori su ${studente.totaleLavori} (${percStr}%).\n\n` +
-    `Elenco dei lavori da regolarizzare:\n${elencoTesto}\n\n` +
+     `Alla data del report risultano regolari ${studente.consegnatiScaduti} lavori su ${studente.totaleScaduti} lavori scaduti (${percStr}%). I lavori non scaduti non incidono su questa percentuale.\n\n` +
+     `Nuove attività scadute da regolarizzare (non già registrate dal sistema):\n${elencoTesto}\n\n` +
     `Ti invito a completare o verificare le consegne su Google Classroom appena possibile.` +
     rigaFirma;
 
@@ -1123,9 +1402,8 @@ function costruisciCorpoEmail_(studente, nomeCorso, firma) {
     `<div style="font-family:Arial,sans-serif;font-size:14px;color:#1e293b;line-height:1.5;">` +
     `<p>Ciao <strong>${escapeHtml_(studente.nome)}</strong>,</p>` +
     `<p>ti scrivo un promemoria per il corso <strong>${escapeHtml_(nomeCorso)}</strong>.<br>` +
-    `Al momento risultano consegnati <strong>${studente.consegnato} lavori su ${studente.totaleLavori} (${percStr}%)</strong> ` +
-    `(da consegnare: ${studente.daConsegnare}, ritirati: ${studente.ritirati}, senza allegato: ${studente.noAllegato}).</p>` +
-    `<p><strong>Elenco dei lavori da regolarizzare:</strong></p>` +
+     `Alla data del report risultano regolari <strong>${studente.consegnatiScaduti} lavori su ${studente.totaleScaduti} lavori scaduti (${percStr}%)</strong>. I lavori non scaduti non incidono su questa percentuale.</p>` +
+    `<p><strong>Nuove attività scadute da regolarizzare (non già registrate dal sistema):</strong></p>` +
     elencoHtml +
     `<p>Ti invito a completare o verificare le consegne su Google Classroom appena possibile.</p>` +
     rigaFirmaHtml +
@@ -1139,72 +1417,33 @@ function costruisciCorpoEmail_(studente, nomeCorso, firma) {
 // ============================================================================
 
 function cancellaTuttiIFogli() {
-  const MANTIENI_CONFIG = true; // Metti false per eliminare anche "Config" lasciando solo un "Foglio1" vuoto
-
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const ui = SpreadsheetApp.getUi();
-  const fogli = ss.getSheets();
-
-  const foglioConfig = MANTIENI_CONFIG ? ss.getSheetByName(CONFIG_SHEET_NAME) : null;
-  const daEliminare = foglioConfig
-    ? fogli.filter(s => s.getSheetId() !== foglioConfig.getSheetId())
-    : fogli;
-
-  if (foglioConfig && daEliminare.length === 0) {
-    notifica_('Nessun foglio da eliminare', `È presente solo il foglio "${CONFIG_SHEET_NAME}".`);
-    return;
-  }
-
-  const labelConteggio = daEliminare.length === 1 ? '1 foglio' : `${daEliminare.length} fogli`;
-  const anteprima = daEliminare.slice(0, 12).map(s => `- ${s.getName()}`).join('\n');
-  const extra = daEliminare.length > 12 ? `\n... e altri ${daEliminare.length - 12}` : '';
-  const notaFinale = foglioConfig
-    ? `\n\nIl foglio "${CONFIG_SHEET_NAME}" verrà mantenuto (Fogli Google richiede almeno un foglio).`
-    : `\n\nVerrà creato un foglio vuoto "Foglio1" (Fogli Google richiede almeno un foglio).`;
-
-  const risposta = ui.alert(
-    'Conferma eliminazione fogli',
-    `Stai per ELIMINARE definitivamente ${labelConteggio}:\n${anteprima}${extra}${notaFinale}\n\nVuoi procedere?`,
-    ui.ButtonSet.YES_NO
-  );
+  const daEliminare = ss.getSheets().filter(s => ![CONFIG_SHEET_NAME, REGISTRO_NOTIFICHE].includes(s.getName()));
+  if (!daEliminare.length) { notifica_('Nessun report da eliminare', 'Config e Registro_Notifiche vengono conservati.'); return; }
+  const anteprima = daEliminare.slice(0,12).map(s => '- ' + s.getName()).join('\n');
+  const extra = daEliminare.length > 12 ? '\n... e altri ' + (daEliminare.length - 12) : '';
+  const risposta = ui.alert('Conferma eliminazione fogli',
+    `Eliminare definitivamente ${daEliminare.length} fogli?\n${anteprima}${extra}\n\nConfig e Registro_Notifiche vengono conservati.`,
+    ui.ButtonSet.YES_NO);
   if (risposta !== ui.Button.YES) return;
-
-  let superstite = foglioConfig;
-  if (!superstite) {
-    superstite = ss.insertSheet(generaNomeFoglioUnico_(ss, 'Foglio1', null), 0);
-  } else if (superstite.isSheetHidden()) {
-    superstite.showSheet();
-  }
-
-  ss.setActiveSheet(superstite);
-  SpreadsheetApp.flush();
-
+  const lock = LockService.getDocumentLock();
+  if (!lock || !lock.tryLock(10000)) { notifica_('Documento occupato', 'Riprova tra poco.'); return; }
   let eliminati = 0;
   const errori = [];
-
-  ss.getSheets().forEach(s => {
-    if (s.getSheetId() === superstite.getSheetId()) return;
-    const nome = s.getName();
-    try {
-      ss.deleteSheet(s);
-      eliminati++;
-    } catch (err) {
-      errori.push(`${nome}: ${err.message}`);
+  try {
+    const confermati = new Set(daEliminare.map(s => s.getSheetId()));
+    let superstite = ss.getSheetByName(CONFIG_SHEET_NAME) || ss.getSheetByName(REGISTRO_NOTIFICHE);
+    if (!superstite) superstite = ss.insertSheet(generaNomeFoglioUnico_(ss, 'Foglio1', null), 0);
+    if (superstite.isSheetHidden()) superstite.showSheet();
+    ss.setActiveSheet(superstite);
+    for (const sheet of ss.getSheets()) {
+      if (!confermati.has(sheet.getSheetId()) || [CONFIG_SHEET_NAME, REGISTRO_NOTIFICHE].includes(sheet.getName())) continue;
+      try { ss.deleteSheet(sheet); eliminati++; }
+      catch (err) { errori.push(sheet.getName() + ': ' + err.message); }
     }
-  });
-
-  if (!foglioConfig && superstite.getName() !== 'Foglio1' && !ss.getSheetByName('Foglio1')) {
-    superstite.setName('Foglio1');
-  }
-
-  SpreadsheetApp.flush();
-
-  const labelEliminati = eliminati === 1 ? 'Eliminato 1 foglio.' : `Eliminati ${eliminati} fogli.`;
-  let msg = `${labelEliminati}\nRimasto attivo: "${superstite.getName()}".`;
-  if (errori.length > 0) {
-    msg += `\n\nErrori:\n${errori.join('\n')}`;
-  }
-  notifica_('Pulizia completata', msg);
+  } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
+  notifica_('Pulizia completata', `Fogli eliminati: ${eliminati}. Registro_Notifiche conservato.` + (errori.length ? '\n' + errori.join('\n') : ''));
 }
 
 function getOrCreateFoglioClasse_(ss, courseId, nomeCorsoCompleto) {
@@ -1270,7 +1509,7 @@ function getMetaCourseId_(sheet) {
 
 function isSheetRiservato_(sheet) {
   const nome = sheet.getName();
-  return nome === CONFIG_SHEET_NAME || nome === MISSING_SHEET_NAME;
+  return nome === CONFIG_SHEET_NAME || nome === MISSING_SHEET_NAME || nome === REGISTRO_NOTIFICHE;
 }
 
 function pulisciNomeFoglio_(nome, courseId) {
@@ -1366,6 +1605,7 @@ function leggiConfig_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const tz = ss.getSpreadsheetTimeZone() || 'Europe/Rome';
   const sheet = getOrCreateConfigSheet_();
+  assicuraConfigAvanzata_(sheet);
 
   const rawClasse = String(sheet.getRange(CONFIG_CELLS.CLASSE).getValue() || '').trim();
   const idxPipe = rawClasse.lastIndexOf('|');
@@ -1406,7 +1646,8 @@ function leggiConfig_() {
     sogliaEmail,
     includiRitiratiNoAllegato,
     oggettoEmail,
-    firmaEmail
+    firmaEmail,
+    regoleAllegati: leggiRegoleAllegati_(sheet.getRange(CONFIG_CELLS.CONTROLLO_ALLEGATI).getValue(), sheet.getRange(CONFIG_CELLS.COMPITI_ALLEGATI).getValue())
   };
 }
 
@@ -1449,11 +1690,20 @@ function dateToKey_(dateObj, tz) {
 }
 
 function getDeadlineTimestamp_(dueDate, dueTime) {
-  if (!dueDate || !dueDate.year || !dueDate.month || !dueDate.day) return null;
-  const h = (dueTime && typeof dueTime.hours === 'number') ? dueTime.hours : 23;
-  const m = (dueTime && typeof dueTime.minutes === 'number') ? dueTime.minutes : 59;
-  const s = (dueTime && typeof dueTime.seconds === 'number') ? dueTime.seconds : 59;
-  return Date.UTC(dueDate.year, dueDate.month - 1, dueDate.day, h, m, s);
+  // Classroom REST specifica data e ora in UTC. Un oggetto TimeOfDay
+  // presente con campi omessi rappresenta componenti pari a zero.
+  // Se manca data o ora, non si presume una scadenza: niente solleciti.
+  if (!dueDate || !dueTime || typeof dueTime !== 'object') return null;
+  const { year, month, day } = dueDate;
+  const h = dueTime.hours ?? 0, m = dueTime.minutes ?? 0, sec = dueTime.seconds ?? 0;
+  const nanos = dueTime.nanos ?? 0;
+  if (![year,month,day,h,m,sec,nanos].every(Number.isInteger) || year < 100 || year > 9999 ||
+      month < 1 || month > 12 || day < 1 || day > 31 || h < 0 || h > 23 ||
+      m < 0 || m > 59 || sec < 0 || sec > 59 || nanos < 0 || nanos > 999999999) return null;
+  const ms = Date.UTC(year, month - 1, day, h, m, sec, Math.ceil(nanos / 1000000));
+  const data = new Date(Date.UTC(year, month - 1, day));
+  return data.getUTCFullYear() === year && data.getUTCMonth() === month - 1 && data.getUTCDate() === day
+    ? ms : null;
 }
 
 function parseConfigDateKey_(val, tz, nomeCampo) {
@@ -1510,7 +1760,8 @@ function costruisciDescrizioneFiltri_(cfg) {
     const a = cfg.dataFineKey ? formatKeyDate_(cfg.dataFineKey) : '...';
     parti.push(`${tipo}: ${da} - ${a}`);
   }
-  return parti.length > 0 ? parti.join(' ; ') : 'Nessun filtro (tutti i lavori pubblicati)';
+  parti.push('Obbligo allegati: ' + (cfg.regoleAllegati ? cfg.regoleAllegati.modo : 'NO'));
+  return parti.join(' ; ');
 }
 
 function formatKeyDate_(key) {

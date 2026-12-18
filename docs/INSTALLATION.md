@@ -23,7 +23,7 @@ Le policy di Google Workspace dell'organizzazione potrebbero impedire l'utilizzo
 6. Salvare il progetto.
 
 > [!WARNING]
-> Utilizzare un foglio dedicato. L'inizializzazione ripristina il foglio Config; la funzione di pulizia può eliminare tutti gli altri fogli.
+> Utilizzare un foglio dedicato. L'inizializzazione ripristina il foglio Config; la funzione di pulizia può eliminare i fogli non riservati, ma conserva Config e Registro_Notifiche.
 
 ## 3. Abilitazione del servizio Google Classroom API
 
@@ -88,9 +88,21 @@ Per i criteri di calcolo e i limiti della versione documentata, leggere [Manuale
 
 Prima di aggiornare il codice, salvare una copia del progetto e dei report che occorre conservare secondo le regole dell'istituto. Sostituire il sorgente, controllare le dipendenze del manifest, salvare, ricaricare il foglio e ripetere il collaudo. Il comando di inizializzazione Config ripristina le impostazioni, quindi eseguirlo solo se necessario.
 
+**Migrazione all'aggiornamento affidabilità v1.1:** selezionare e aggiornare ogni classe con la voce 4 del menu. La configurazione aggiunge B13/B14 senza ripristinare B2:B12, il report aggiunge K:P e Dettaglio_Mancanti si estende alle 14 colonne preservando i dati delle altre classi con formato noto. Il codice blocca le notifiche su report precedenti. Il registro è creato alla prima nuova notifica: non contiene gli invii e le bozze realizzati prima dell'aggiornamento. Verificare Gmail prima del primo utilizzo e non ripetere comunicazioni già eseguite.
+
 ## Riferimenti ufficiali
 
 - [Classroom Service](https://developers.google.com/apps-script/advanced/classroom)
 - [Servizi Google avanzati](https://developers.google.com/apps-script/guides/services/advanced)
 - [Autorizzazioni Apps Script](https://developers.google.com/apps-script/guides/services/authorization)
 - [Struttura del manifest](https://developers.google.com/apps-script/manifest)
+
+## Test automatici locali
+
+Con Node.js installato, dalla radice del repository:
+
+```bash
+node tests/email-id.test.cjs
+```
+
+I servizi Google sono simulati: i test non inviano messaggi reali. Il workflow .github/workflows/tests.yml è predisposto per GitHub Actions dopo push, pull request o avvio manuale. Il file code.gs deve corrispondere al nome previsto dal workflow. Completare il collaudo manuale in una classe dimostrativa prima di usare dati effettivi.

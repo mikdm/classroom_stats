@@ -28,8 +28,8 @@ Seguire [Installazione](INSTALLATION.md) se il progetto non è ancora operativo.
 | Report con valori precedenti | L'ultimo aggiornamento è stato interrotto o non ha trovato lavori | Verificare il timestamp nel banner. Aggiornare con filtri validi prima di usare i dati. |
 | Foglio classe apparentemente duplicato | Metadato assente, rinomina manuale o collisione di nomi | Controllare nome e ID corso; non copiare o alterare manualmente i metadati senza comprendere la logica. |
 | Conteggi diversi da Classroom | Filtri, record API disponibili, classificazione allegati o stati differenti | Confrontare lo stesso periodo e insieme di compiti, verificare gli stati e leggere [Manuale utente](USER_GUIDE.md). |
-| Compito appare mancante ma è ancora aperto | Non consegnato non equivale a scadenza superata | Usare filtri di scadenza adatti e verificare manualmente la situazione in Classroom. |
-| Compito consegnato risulta senza allegato | ASSIGNMENT senza allegato rilevato | Verificare se il compito prevedeva effettivamente un allegato. |
+| Compito appare mancante ma è ancora aperto | Non consegnato non equivale a scadenza superata | Controllare la colonna E totale e K:P. I promemoria riguardano solo scaduti. Rigenerare il report se è cambiata la scadenza. |
+| Compito consegnato risulta senza allegato | ASSIGNMENT senza allegato rilevato | Controllare B13/B14: NO disabilita l'obbligo, SI lo applica a tutti gli ASSIGNMENT e SOLO ELENCATI soltanto a quelli selezionati. Rigenerare il report. |
 
 ## Email e notifiche
 
@@ -38,11 +38,14 @@ Seguire [Installazione](INSTALLATION.md) se il progetto non è ancora operativo.
 | Scheda classe non trovata | Generare prima le statistiche e aprire la scheda del corso corretto. |
 | Soglia non valida | Inserire in Config!B9 un numero da 0 a 100, ad esempio 50. |
 | Nessuno studente sotto soglia | Il confronto è strettamente inferiore: valori esattamente uguali non vengono selezionati. |
-| Email non disponibili | Controllare che gli indirizzi siano visibili all'account e che Dettaglio_Mancanti sia aggiornato. |
-| Vecchio formato Dettaglio_Mancanti | Rieseguire la generazione delle statistiche; il codice si aspetta il formato attuale di 10 colonne. |
-| Destinatari sbagliati o omonimi | Interrompere l'invio; la versione corrente usa il nome visualizzato per associare email e lavori. Verificare manualmente tramite gli ID nel report e non inviare in caso di dubbio. |
+| Nessun destinatario verificato | Controllare gli indirizzi nell'elenco attuale di Classroom, gli studenti esclusi e il dettaglio dei mancanti. Non vengono usati indirizzi copiati manualmente nei report. |
+| Vecchio formato Dettaglio_Mancanti | Rieseguire la generazione delle statistiche; il codice si aspetta il nuovo formato di 14 colonne con ID compito, stato scadenza, scadenza UTC e ID report. |
+| Report precedente o ID mancante | Rigenerare la classe: l'aggiornamento richiede ID corso, ID testuali in J, ID report in J1, timestamp di riferimento J2 e aggregati K:P. |
+| Dati non coerenti - operazione annullata | Rigenerare il report e il dettaglio. Non ordinare manualmente solo una parte delle colonne; usare il filtro A:P. |
+| Destinatario escluso / email ambigua | Verificare la presenza dello studente e la sua email in Classroom. Gli ID mancanti o duplicati e gli indirizzi condivisi non vengono usati per l'invio. |
+| Verifica destinatari non riuscita | Nessuna email viene generata se la richiesta a Classroom fallisce; verificare permessi e connessione. |
 | Quota email insufficiente | Non forzare l'invio. Preparare bozze e inviare quando le quote lo consentono. |
-| Bozze o email duplicate | Non ripetere indiscriminatamente il comando: lo script non conserva uno storico degli invii. Controllare la cartella Bozze e Posta inviata. |
+| Bozze o email duplicate | Controllare Registro_Notifiche e Gmail. Le attività già registrate non vengono notificate di nuovo; la protezione non è retroattiva né condivisa tra documenti. |
 | Errore solo su alcuni studenti | Leggere il riepilogo, controllare il singolo destinatario e evitare di reinviare agli altri. |
 
 **Prima dell'invio diretto**, creare e controllare le bozze. In caso di errore o omonimia, sospendere le comunicazioni fino a verifica.
@@ -63,3 +66,13 @@ Seguire [Installazione](INSTALLATION.md) se il progetto non è ancora operativo.
 5. Se occorre chiedere assistenza, fornire messaggio anonimizzato, configurazione generale, versione dello script e passaggi per riprodurre il problema.
 
 Non inserire screenshot o log contenenti dati personali, nomi, indirizzi, ID, link privati, token o credenziali in ticket GitHub pubblici. Vedere [Privacy](PRIVACY.md).
+
+## Anti-duplicati
+
+| Problema | Azione |
+|---|---|
+| Nessun nuovo promemoria | Tutte le attività eleggibili sono già registrate, oppure non risultano lavori scaduti da regolarizzare. |
+| IN_CORSO o DA_VERIFICARE | Controllare bozze e posta inviata: non è noto se Gmail abbia completato l'operazione. |
+| Registro non valido | Non cancellare il foglio; verificarne intestazioni e righe, ripristinando una copia affidabile se necessario. |
+| Documento occupato | Attendere la fine di altre generazioni o notifiche. |
+| Il report è cambiato | Rigenerare/riaprire la procedura e confermare la nuova anteprima. |

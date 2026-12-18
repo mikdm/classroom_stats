@@ -1,0 +1,31 @@
+PASS deadline UTC: ore/minuti omessi zero, non fine giornata
+PASS date incomplete/invalide e limite esatto
+PASS allegati: NO, SI, SOLO ELENCATI per ID o titolo esatto
+PASS aggregazione indipendente scaduti, aperti, senza scadenza e ritardi
+PASS omonimi: ID lunghi, dettagli isolati e solo compiti scaduti
+PASS ordinamento intera riga e classi estranee
+PASS ID vuoto, numerico o duplicato blocca preparazione
+PASS lavoro duplicato o ID sconosciuto o contatori incoerenti bloccano
+PASS snapshot e ID report incoerenti bloccano i solleciti
+PASS soglia scaduti: studente con molti lavori aperti ma scaduti tutti consegnati è escluso
+PASS soglia strettamente inferiore rispetto alla percentuale sui soli scaduti
+PASS B10 NO: lista scaduti limitata a non consegnati, non altera percentuali
+PASS indirizzi aggiornati, duplicati e ID non più iscritti
+PASS chiavi duplicate: stessa attività, modalità indipendente, corso e ID distinti
+PASS in integrazione BOZZA: solo scaduti, ID separati, registro creato prima di Gmail
+PASS ripetizione BOZZA e poi INVIO: nessun duplicato
+PASS nuovo compito scaduto: solo la nuova attività genera promemoria
+PASS timeout Gmail: stato DA_VERIFICARE persistente, nessun reinvio
+PASS residuo IN_CORSO dopo crash blocca attività
+PASS registro corrotto blocca il lotto
+PASS vecchio report/snapshot/dettaglio o corso senza metadata richiedono rigenerazione
+PASS API roster non accessibile, quota insufficiente, annullamento e lock occupato non generano email
+PASS rigenerazione report durante conferma blocca vecchia anteprima
+PASS rilettura sotto lock: notifica registrata durante conferma non viene ripetuta
+PASS scrittura dashboard: ID J testuale, scadenze K:P, filtro A:P
+PASS SOLO ELENCATI valida titoli e ID prima di scrivere il report
+PASS migrazione Config conserva B2:B12 e i valori già impostati in B13/B14
+PASS aggiornamento Dettaglio_Mancanti migra formato a 10 colonne preservando altri corsi
+PASS pulizia elimina i soli report e conserva Config e Registro_Notifiche
+PASS integrazione estrazione: classifica record, salva ID report, ID compito e stato scadenza
+30 test superati. Nessun servizio Google o indirizzo reale contattato.

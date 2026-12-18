@@ -16,7 +16,7 @@ Aprendo il foglio collegato allo script, il menu personalizzato consente di gest
 | 4. Aggiorna statistiche classe | Ricrea il report e aggiorna le consegne da regolarizzare della classe scelta. |
 | 5. Crea bozze Gmail (sotto soglia) | Prepara email individuali senza inviarle. |
 | 6. Invia email dirette (sotto soglia) | Verifica la quota e richiede conferma prima di inviare. |
-| 7. Cancella tutti i fogli (mantiene Config) | Elimina i fogli diversi da Config dopo conferma. |
+| 7. Cancella report (mantiene Config e Registro) | Elimina i fogli confermati diversi da Config e Registro_Notifiche. |
 
 ## 2. Generare le statistiche
 
@@ -37,16 +37,30 @@ Ripetere per ogni classe. Lo script aggiorna una classe per volta e conserva i r
 | A | Studente | Nome visualizzato, normalmente cognome e nome. |
 | B | Totale Lavori | Numero di record di consegna restituiti dall'API per lo studente, relativi ai lavori filtrati. |
 | C | Totale Consegnato | Consegne riconosciute come complete secondo le regole dello script, incluse quelle in ritardo. |
-| D | No Allegato | Compiti ASSIGNMENT consegnati, restituiti o modificati dopo la consegna, senza allegati rilevati. |
+| D | No Allegato | Compiti ASSIGNMENT consegnati, restituiti o modificati dopo la consegna, senza allegati rilevati e per cui è attivo il controllo in B13/B14. |
 | E | Totale da Consegnare | Record in stato CREATED o NEW. |
 | F | Totale Ritirati | Record in stato RECLAIMED_BY_STUDENT. |
 | G | Perc.da Consegnare | E / B × 100, se B > 0. |
 | H | Perc. Consegnato | C / B × 100, se B > 0. |
 | I | Consegnati in Ritardo | Sottoinsieme delle consegne complete contrassegnate come late. |
+| J (nascosta) | ID Studente | Identificativo univoco in formato testuale, utilizzato per associare report, lavori e destinatario. |
+
+La colonna J è inclusa nel filtro A:P. Ordinare tramite questo filtro o l'intero intervallo, non solo A:I.
+
+| Colonna | Indicatore |
+|---|---|
+| K | Scaduti da reg.: non consegnati, ritirati o senza allegato obbligatorio, con termine superato |
+| L | Aperti da reg.: stessi stati, con scadenza futura |
+| M | Senza scad. da reg.: stessi stati, senza una scadenza certa |
+| N | Totale record relativi a lavori scaduti |
+| O | Consegne riconosciute complete fra i lavori scaduti |
+| P | O / N × 100; vuoto se N=0. È questo il valore usato dalla soglia email. |
+
+Esempio: 5 compiti scaduti, di cui 4 consegnati, e 5 compiti ancora aperti non consegnati danno 40% di consegna complessiva, ma 80% sui soli scaduti. Le attività future non riducono la soglia dei promemoria.
 
 Le percentuali per studente sono arrotondate a due decimali. Esempio: con 10 record, 6 consegne complete, 1 senza allegato, 2 da consegnare e 1 ritirato, i due indicatori sono rispettivamente 20% da consegnare e 60% consegnato. Gli altri stati non sono incorporati nella percentuale da consegnare.
 
-La riga riepilogativa mostra le medie per studente (non una percentuale globale ponderata) e il totale dei ritardi. Il grafico a barre rappresenta i quattro stati principali; la colonna I non è una categoria aggiuntiva perché i ritardi sono già compresi nelle consegne complete.
+La riga riepilogativa A:I mostra le medie per studente (non una percentuale globale ponderata) e il totale dei ritardi. K:O mostra i totali della classe e P la media delle percentuali scaduti (escludendo gli studenti che non hanno lavori scaduti). Il grafico a barre rappresenta i quattro stati principali; la colonna I non è una categoria aggiuntiva perché i ritardi sono già compresi nelle consegne complete.
 
 ## 4. Analisi per compito
 
@@ -67,7 +81,7 @@ La diagnosi segue regole semplici: attività senza scadenza, aperta, regolare (a
 
 ## 5. Consultare Dettaglio_Mancanti
 
-Il foglio centralizzato mostra le attività da regolarizzare delle classi già elaborate: classe, ID del corso, studente, email, ID studente, stato, compito, argomento, scadenza e link a Classroom.
+Il foglio centralizzato mostra 14 colonne: classe, ID corso, studente, email, ID studente, stato, compito, argomento, scadenza, link, ID compito, stato scadenza, scadenza UTC, ID report. Filtrare lo Stato Scadenza per distinguere Scaduto, Non scaduto e Senza scadenza certa.
 
 Usare il filtro del foglio per individuare una classe o uno studente e aprire i link per controllare il lavoro originale.
 
@@ -82,18 +96,33 @@ Usare il filtro del foglio per individuare una classe o uno studente e aprire i 
 5. Aprire la cartella Bozze in Gmail.
 6. Verificare indirizzi, dati, compiti, scadenze e messaggio prima di qualsiasi invio.
 
-L'invio diretto richiede conferma e verifica la quota residua. Un errore su un destinatario viene segnalato nel riepilogo. La ripetizione del comando può produrre bozze o invii duplicati.
+L'invio diretto richiede conferma e verifica la quota. Il registro blocca attività già prenotate o registrate per lo stesso corso/studente/compito, anche se si passa da BOZZA a INVIO. Le notifiche successive contengono solo nuovi compiti scaduti eleggibili.
 
 ## 7. Limiti da considerare prima delle comunicazioni
 
-- Un lavoro non consegnato può non essere ancora scaduto.
-- Un ASSIGNMENT senza allegati può essere legittimamente completo se non prevedeva allegati.
-- Il codice email aggrega le righe per nome visualizzato e non per ID; in presenza di omonimie non usare l'invio diretto. Verificare manualmente ogni destinatario.
-- Le email non sono sempre accessibili all'account. Gli studenti per i quali l'indirizzo non è disponibile vengono saltati.
+- I lavori non scaduti e senza scadenza certa restano visibili nel report ma non entrano nella soglia dei promemoria.
+- Il controllo degli allegati è configurabile in B13/B14. Verificare il requisito effettivo del compito.
+- Le email sono associate tramite ID, non tramite nome, e l'indirizzo viene verificato nell'elenco studenti attuale di Classroom. Gli indirizzi assenti, non validi o condivisi da più ID vengono esclusi. Controllare comunque manualmente le bozze, i destinatari e i contenuti.
+- Le schede precedenti senza la colonna J o senza dati coerenti vengono bloccate: aggiornare tutte le classi con la nuova versione prima di usare le funzioni email.
 - I report non si aggiornano in tempo reale. Se non risultano lavori per i filtri scelti, il precedente report può restare presente: controllare sempre la data di aggiornamento.
 
 ## 8. Pulizia e protezione dei dati
 
-Il comando 7, dopo conferma, elimina definitivamente tutti gli altri fogli, compresi eventuali fogli creati manualmente. Non usarlo su un documento che contiene altri dati importanti. Il foglio Config viene mantenuto; se manca, viene conservato un nuovo foglio vuoto.
+Il comando 7, dopo conferma, elimina definitivamente i fogli confermati, compresi eventuali fogli creati manualmente, ma conserva Config e Registro_Notifiche. Non usarlo su un documento che contiene altri dati importanti.
 
 Le bozze e le email già create in Gmail non vengono eliminate da questo comando. Consultare [Privacy](PRIVACY.md) per la gestione dei dati.
+
+## 9. Registro delle notifiche
+
+Il foglio Registro_Notifiche viene creato alla prima notifica. Per ciascuna attività viene conservata una chiave composta da ID corso, studente e compito, modalità, stato e data UTC. Non contiene il corpo dell'email o l'indirizzo destinatario.
+
+| Stato | Significato |
+|---|---|
+| IN_CORSO | Prenotazione registrata prima di una chiamata Gmail; se permane, l'esito è da verificare. |
+| BOZZA_CREATA | La creazione della bozza è terminata senza errori. |
+| INVIATA | La chiamata di invio è terminata senza errori; non prova l'effettiva consegna. |
+| DA_VERIFICARE | La chiamata Gmail ha generato un errore, il cui esito può essere incerto. |
+
+Tutti questi stati impediscono una nuova notifica per la stessa attività. Se hai creato una bozza, apri e invia quella bozza in Gmail: il menu non creerà o invierà una seconda copia. Per esiti incerti verificare manualmente Gmail e il registro; non eliminare righe per forzare un reinvio senza accertamenti.
+
+La protezione vale nel documento e per le attività registrate dalla nuova versione. Copie di altri documenti, registri alterati, azioni Gmail manuali e notifiche anteriori alla migrazione non sono automaticamente riconciliati.
