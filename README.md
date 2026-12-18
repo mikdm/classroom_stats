@@ -5,6 +5,20 @@
 ![Google Classroom](https://img.shields.io/badge/Google%20Classroom-0F9D58?logo=googleclassroom&logoColor=white)
 ![Google Sheets](https://img.shields.io/badge/Google%20Sheets-34A853?logo=googlesheets&logoColor=white)
 
+<h2 align="center"></h2>
+<p align="center">
+  <a href="#-descrizione">Descrizione</a> •
+  <a href="#-funzionalità-principali">Funzionalità</a> •
+  <a href="#-anteprima-del-progetto">Screenshot</a> •
+  <a href="#-tecnologie-utilizzate">Tecnologie</a> •
+  <a href="#-installazione">Installazione</a> •
+  <a href="#-utilizzo">Utilizzo</a> •
+  <a href="#-codice-sorgente">Codice</a> •
+  <a href="#-privacy">Privacy</a>
+</p>
+
+---
+
 ## 📖 Descrizione
 
 Google Classroom Statistics è uno strumento sviluppato in JavaScript 
@@ -52,6 +66,10 @@ per la generazione e l'invio di promemoria personalizzati agli studenti.
 - **Gestione degli errori:** paginazione delle richieste API, tentativi
   automatici in caso di errori temporanei e controllo della quota email.
 
+  <p align="right">
+  <a href="#top">⬆ Torna all'inizio</a>
+  </p>
+
 ## 📈 Obiettivi del progetto
 
 Il progetto nasce con l'obiettivo di semplificare e digitalizzare
@@ -87,6 +105,9 @@ In particolare, permette di:
 5. Salvare il progetto e ricaricare il foglio di lavoro.
 6. Accedere al menu **Classroom Statistiche**.
 7. Inizializzare il foglio `Config` e autorizzare i permessi richiesti.
+<p align="right">
+  <a href="#top">⬆ Torna all'inizio</a>
+  </p>
 
 ## 🔧 Utilizzo
 
@@ -115,3 +136,6 @@ Il progetto è rivolto principalmente a docenti, istituti scolastici
 e professionisti della didattica digitale che utilizzano Google
 Classroom e desiderano adottare un sistema di monitoraggio più
 efficiente, centralizzato e orientato all'analisi dei dati.
+<p align="right">
+  <a href="#top">⬆ Torna all'inizio</a>
+  </p>
