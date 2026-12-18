@@ -5,7 +5,23 @@ Tutte le modifiche significative al progetto saranno documentate in questo file.
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/)
 e le versioni seguiranno, ove applicabile, il [Versionamento Semantico](https://semver.org/lang/it/).
 
-## [Non pubblicato] - Performance (v1.2.0 proposta)
+## [Non pubblicato] - Correzione Config (v1.2.1 proposta)
+
+### Corretto
+
+- Ripristino del foglio Config esistente: rimozione esplicita e sincronizzazione delle vecchie regole di convalida prima della cancellazione dei dati.
+- Ricostruzione dei menu B2 e B3 scollegando la regola precedente, aggiornando le opzioni, impostando una selezione valida e ricollegando la nuova regola solo dopo la sincronizzazione.
+- Per liste fino a 100 opzioni la convalida usa direttamente i valori; per liste più lunghe usa l'intervallo appena generato in Y o Z.
+- Nomi e ID sono scritti come testo letterale, inclusi valori numerici e nomi con caratteri iniziali speciali.
+
+### Aggiunto
+
+- Cinque test simulati per Config e i menu a tendina; GitHub Actions esegue entrambe le suite (45 test complessivi).
+- Procedura di verifica manuale del ripristino di Config nell'ambiente Google Sheets.
+
+> Da pubblicare come patch v1.2.1 se v1.2.0 è già stata rilasciata; in caso contrario unire queste modifiche nella prossima v1.2.0. Verifica UI Google Sheets reale ancora da eseguire.
+
+## [1.2.0] - Performance (contenuti proposti)
 
 ### Aggiunto
 

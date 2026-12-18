@@ -51,7 +51,7 @@ Il progetto supporta la gestione di più classi all'interno di un unico foglio d
 - **Analisi per compito:** monitoraggio della puntualità, individuazione delle anomalie rispetto alla media della classe e rappresentazione grafica dello stato delle consegne.
 - **Report delle consegne mancanti:** elenco centralizzato delle attività da regolarizzare, con scadenze e collegamenti diretti a Classroom.
 - **Notifiche personalizzate:** creazione di bozze Gmail o invio diretto, previa conferma, agli studenti con una percentuale di consegna inferiore a una soglia configurabile. L'associazione tra report, consegne e destinatari avviene tramite ID univoco dello studente; l'email viene verificata in Classroom prima dell'operazione.
-- **Interfaccia integrata:** menu personalizzato all'interno di Google Sheets, utilizzabile senza modificare il codice.
+- **Interfaccia integrata:** menu personalizzato all'interno di Google Sheets, utilizzabile senza modificare il codice; ricostruzione delle convalide durante il ripristino di Config.
 - **Ottimizzazione delle richieste API:** recupero complessivo o mirato delle consegne in base ai filtri, esclusione dei campi allegato non necessari, lettura di Config in blocco e nessuna verifica destinatari superflua.
 - **Diagnostica delle prestazioni:** nel riepilogo di aggiornamento sono mostrati strategia, richieste Classroom, retry, pagine, record ricevuti e durata.
 - **Gestione degli errori:** paginazione delle richieste API, nuovi tentativi in caso di errori temporanei e controllo della quota email.
@@ -170,6 +170,7 @@ Attraverso il menu personalizzato **Classroom Statistiche** è possibile:
 | [appsscript.json](./appsscript.json) | Manifest Google Apps Script |
 | [.gitignore](./.gitignore) | Regole per escludere configurazioni locali, credenziali e cartelle riservate |
 | [Test automatici](./tests/email-id.test.cjs) | 40 verifiche locali di scadenze, allegati, ID, anti-duplicati, migrazione, strategia API, paginazione e sicurezza delle notifiche con servizi Google simulati |
+| [Test dei menu Config](./tests/config-dropdown.test.cjs) | 5 verifiche di ripristino, selezioni, tipi di testo e liste lunghe; suite complessiva: 45 test simulati |
 | [Workflow CI](./.github/workflows/tests.yml) | Configurazione per eseguire i test in GitHub Actions dopo push, pull request o avvio manuale |
 
 <a name="documentazione"></a>

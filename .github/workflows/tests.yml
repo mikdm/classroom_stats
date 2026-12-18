@@ -24,5 +24,7 @@ jobs:
           package-manager-cache: false
       - name: Validate Apps Script JavaScript
         run: node --check < code.gs
-      - name: Run local simulated tests
+      - name: Run local simulated statistics and API tests
         run: node tests/email-id.test.cjs
+      - name: Run Config dropdown tests
+        run: node tests/config-dropdown.test.cjs

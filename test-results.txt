@@ -40,3 +40,9 @@ PASS config già migrata: letture a blocchi, zero scritture e valori preservati
 PASS report completo: strategia mirata e globale producono gli stessi contatori e dettaglio
 PASS solo domande: nessuna proiezione allegati anche con verifica SI
 40 test superati. Nessun servizio Google o indirizzo reale contattato.
+PASS Config esistente: reset, aggiornamento corsi e nuovo reset senza eliminare foglio
+PASS aggiornamento della lista conserva selezione valida e rimuove opzioni obsolete
+PASS aggiornamento topic mantiene TUTTI e conserva valori letterali con zeri e segni
+PASS elenco lungo usa intervallo nuovo, dopo valore valido, e amplia il foglio
+PASS aggiornamento senza corsi non cancella la lista esistente
+5 test Config/menu superati. Convalida simulata; UI Google Sheets reale da verificare.

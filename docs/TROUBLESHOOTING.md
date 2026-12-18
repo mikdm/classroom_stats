@@ -76,3 +76,15 @@ Non inserire screenshot o log contenenti dati personali, nomi, indirizzi, ID, li
 | Registro non valido | Non cancellare il foglio; verificarne intestazioni e righe, ripristinando una copia affidabile se necessario. |
 | Documento occupato | Attendere la fine di altre generazioni o notifiche. |
 | Il report è cambiato | Rigenerare/riaprire la procedura e confermare la nuova anteprima. |
+
+## Menu a tendina: valore non valido dopo il ripristino di Config
+
+Se dopo «1. Inizializza / Ripristina foglio Config» e «2. Aggiorna elenco classi attive» appare l'avviso «Valore non valido: il valore inserito deve cadere nell'intervallo specificato», aggiornare code.gs con la correzione Config, salvare e riaprire il foglio.
+
+1. Prima di ripristinare, annotare o copiare i valori personalizzati di Config: la voce 1 li ripristina ai valori iniziali.
+2. Provare innanzitutto la sola voce 2, che non azzera la configurazione.
+3. Per verificare la reinizializzazione, usare una copia del foglio o salvare i propri parametri, poi eseguire 1 → 2 → selezionare la classe → 3.
+4. Ripetere 1 → 2 sullo stesso foglio Config senza cancellarlo. Verificare che B2 e B3 non mostrino l'avviso per le opzioni selezionate dal menu.
+5. Se l'errore persiste, annotare se è un avviso sulla cella B2/B3 oppure un'eccezione in Esecuzioni di Apps Script, e inviare uno screenshot anonimizzato.
+
+Non eliminare Registro_Notifiche. Un avviso per un ID inserito manualmente che non compare fra le opzioni può essere previsto: l'inserimento manuale rimane permesso. I test simulati verificano la sequenza operativa, non la UI di Google Sheets.

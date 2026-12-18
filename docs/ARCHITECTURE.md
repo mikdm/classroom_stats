@@ -62,7 +62,7 @@ Le liste API vengono ottenute in pagine fino all'esaurimento di nextPageToken. I
 
 | Oggetto | Identificazione | Aggiornamento |
 |---|---|---|
-| Config | Nome riservato | Ripristinabile; contiene anche cache delle liste in Y e Z |
+| Config | Nome riservato | Ripristinabile; convalide ricostruite, liste in Y/Z, menu diretti fino a 100 voci e da intervallo oltre |
 | Scheda classe | Developer metadata `classroomCourseId` | Riutilizzata e riscritta per lo stesso corso; colonna J nascosta con ID studente e ID report, filtro A:P; K:P aggregati per scadenza |
 | Dettaglio_Mancanti | Nome riservato, ID corso, studente, compito e report | Sostituzione delle righe del corso, conservazione delle altre nel formato riconosciuto |
 | Registro_Notifiche | Chiave ID corso/studente/compito | Append persistente; stati di prenotazione, bozza, invio o esito incerto |

@@ -29,7 +29,7 @@ Il foglio `Config` viene creato dalla voce **1. Inizializza / Ripristina foglio 
 
 Eseguire **2. Aggiorna elenco classi attive** per popolare B2 e **3. Carica argomenti (Topics) della classe** dopo ogni cambio di corso. La selezione della classe ha forma `Nome corso (Sezione) | ID`; il codice usa la parte dopo l'ultimo separatore come ID.
 
-Le colonne Y e Z contengono le liste usate per i menu a tendina e sono gestite e nascoste automaticamente dallo script. Non modificarle manualmente. Gli ID devono essere mantenuti come testo per evitare conversioni numeriche indesiderate.
+Le colonne Y e Z conservano le liste gestite e nascoste automaticamente dallo script. B2 e B3 usano la convalida diretta dei valori fino a 100 opzioni e la convalida da intervallo per elenchi più lunghi. Non modificarle manualmente. Gli ID devono essere mantenuti come testo per evitare conversioni numeriche indesiderate.
 
 I valori dei filtri per i topic sono confrontati senza distinzione tra maiuscole e minuscole. B4 richiede nomi completi, non ricerche parziali. L'esclusione si applica anche quando si è scelto uno specifico argomento in B3.
 
@@ -89,3 +89,5 @@ Lo stato è riferito al momento in cui inizia l'aggiornamento del report. Per nu
 ## Prestazioni
 
 Non occorre configurare nuovi parametri. La selezione della strategia è automatica. Quando B13 è NO, le richieste di consegna omettono i campi degli allegati; con SI o SOLO ELENCATI li includono soltanto se rilevanti per i lavori della richiesta.
+
+Il ripristino di Config rimuove le vecchie convalide prima di ricreare i valori iniziali. L'aggiornamento dei menu preserva una selezione ancora valida; altrimenti sceglie la prima classe disponibile o TUTTI per gli argomenti. L'inserimento manuale di un ID non presente nell'elenco rimane ammesso con eventuale avviso di convalida.

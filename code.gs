@@ -78,9 +78,14 @@ function inizializzaConfig() {
   if (!sheet) {
     sheet = ss.insertSheet(CONFIG_SHEET_NAME, 0);
   } else {
+    // Config può conservare regole che puntano alle vecchie liste Y/Z.
+    // Scollegarle PRIMA di cancellare i dati e ricreare i menu.
+    sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns()).clearDataValidations();
+    SpreadsheetApp.flush();
     sheet.getDataRange().breakApart();
     sheet.clear();
     sheet.clearFormats();
+    SpreadsheetApp.flush();
   }
 
   const righe = [
@@ -99,6 +104,13 @@ function inizializzaConfig() {
     ...righeConfigAllegati_()
   ];
 
+  // Ripristina anche un Config esistente ridimensionato manualmente.
+  const maxRows = sheet.getMaxRows();
+  const maxCols = sheet.getMaxColumns();
+  if (maxRows < righe.length) sheet.insertRowsAfter(maxRows, righe.length - maxRows);
+  if (maxCols < 3) sheet.insertColumnsAfter(maxCols, 3 - maxCols);
+  sheet.getRange(CONFIG_CELLS.CLASSE).setNumberFormat('@');
+  sheet.getRange(CONFIG_CELLS.ARGOMENTO_INCLUDI).setNumberFormat('@');
   sheet.getRange(1, 1, righe.length, 3).setValues(righe);
 
   sheet.getRange('A1:C1')
@@ -229,18 +241,9 @@ function aggiornaElencoClassi() {
   )];
 
   const cellaClasse = sheet.getRange(CONFIG_CELLS.CLASSE);
-  cellaClasse.setNumberFormat('@');
-  const valoreCorrente = pulisciEtichettaOpzione_(cellaClasse.getDisplayValue());
-
   const rangeUsato = impostaValidazioneDaColonna_(
     sheet, cellaClasse, COL_LISTA_CLASSI, '_CLASSI_CACHE', opzioni, true
   );
-
-  if (!valoreCorrente || !opzioni.includes(valoreCorrente)) {
-    cellaClasse.setValue(opzioni[0]);
-  } else {
-    cellaClasse.setValue(valoreCorrente);
-  }
 
   SpreadsheetApp.flush();
   ss.setActiveSheet(sheet);
@@ -279,18 +282,9 @@ function caricaArgomentiClasse() {
 
   const opzioni = [LABEL_TUTTI, LABEL_SENZA_ARGOMENTO].concat(nomiTopics);
   const cellaArg = cfg.sheet.getRange(CONFIG_CELLS.ARGOMENTO_INCLUDI);
-  cellaArg.setNumberFormat('@');
-  const corrente = pulisciEtichettaOpzione_(cellaArg.getDisplayValue());
-
   const rangeUsato = impostaValidazioneDaColonna_(
     cfg.sheet, cellaArg, COL_LISTA_ARGOMENTI, '_ARGOMENTI_CACHE', opzioni, true
   );
-
-  if (!opzioni.includes(corrente)) {
-    cellaArg.setValue(LABEL_TUTTI);
-  } else {
-    cellaArg.setValue(corrente);
-  }
 
   SpreadsheetApp.flush();
   cfg.sheet.setActiveSelection(CONFIG_CELLS.ARGOMENTO_INCLUDI);
@@ -1858,37 +1852,65 @@ function impostaValidazioneLista_(range, valori, allowInvalid) {
   range.setDataValidation(regola);
 }
 
+function testoDropdownLetterale_(valore) {
+  // Rich text contiene testo letterale: nessuna interpretazione di un
+  // "=" iniziale come formula o conversione di un nome numerico in numero.
+  return SpreadsheetApp.newRichTextValue().setText(String(valore)).build();
+}
+
 function impostaValidazioneDaColonna_(sheet, targetCell, colIndex, header, opzioni, allowInvalid) {
-  if (sheet.getMaxColumns() < colIndex) {
-    sheet.insertColumnsAfter(sheet.getMaxColumns(), colIndex - sheet.getMaxColumns());
-  }
-  const righeNecessarie = opzioni.length + 1;
-  if (sheet.getMaxRows() < righeNecessarie) {
-    sheet.insertRowsAfter(sheet.getMaxRows(), righeNecessarie - sheet.getMaxRows());
-  }
+  const valori = [...new Set(opzioni.map(String))].filter(v => v !== '');
+  if (!valori.length) throw new Error('Nessuna opzione disponibile per il menu a tendina.');
+  const corrente = pulisciEtichettaOpzione_(targetCell.getDisplayValue());
+  const selezione = valori.includes(corrente) ? corrente : valori[0];
 
-  sheet.showColumns(colIndex);
-  sheet.getRange(1, colIndex, sheet.getMaxRows(), 1).clear();
+  const maxCols = sheet.getMaxColumns();
+  if (maxCols < colIndex) sheet.insertColumnsAfter(maxCols, colIndex - maxCols);
+  const righeNecessarie = valori.length + 1;
+  const maxRows = sheet.getMaxRows();
+  if (maxRows < righeNecessarie) sheet.insertRowsAfter(maxRows, righeNecessarie - maxRows);
 
-  sheet.getRange(1, colIndex).setNumberFormat('@').setValue(header);
-  const rangeLista = sheet.getRange(2, colIndex, opzioni.length, 1);
-  rangeLista.setNumberFormat('@');
-  rangeLista.setValues(opzioni.map(v => [String(v)]));
-
-  SpreadsheetApp.flush();
-
+  // Rimuovi la dipendenza dal vecchio intervallo PRIMA di modificarlo.
   targetCell.clearDataValidations();
-  targetCell.setNumberFormat('@');
-  const regola = SpreadsheetApp.newDataValidation()
-    .requireValueInRange(rangeLista, true)
-    .setAllowInvalid(Boolean(allowInvalid))
-    .build();
-  targetCell.setDataValidation(regola);
-
   SpreadsheetApp.flush();
-  sheet.hideColumns(colIndex);
+  sheet.showColumns(colIndex);
+  try {
+    const cache = sheet.getRange(1, colIndex, sheet.getMaxRows(), 1);
+    cache.clearDataValidations();
+    cache.clearContent();
+    const rangeScrittura = sheet.getRange(1, colIndex, righeNecessarie, 1);
+    rangeScrittura.setNumberFormat('@');
+    rangeScrittura.setRichTextValues([header, ...valori].map(v => [testoDropdownLetterale_(v)]));
+    SpreadsheetApp.flush();
 
-  return rangeLista.getA1Notation();
+    const rangeLista = sheet.getRange(2, colIndex, valori.length, 1);
+    const scritti = rangeLista.getValues().map(r => r[0]);
+    if (scritti.some((v, i) => typeof v !== 'string' || v !== valori[i])) {
+      throw new Error('Menu a tendina: la lista scritta in Config non coincide con le opzioni attese.');
+    }
+
+    // Imposta e sincronizza un valore che esiste davvero nella lista
+    // PRIMA di collegare la nuova regola di convalida.
+    targetCell.setNumberFormat('@');
+    targetCell.setRichTextValue(testoDropdownLetterale_(selezione));
+    SpreadsheetApp.flush();
+    if (targetCell.getValue() !== selezione) {
+      throw new Error('Menu a tendina: impossibile impostare la selezione come testo.');
+    }
+
+    // Per le liste comuni non mantenere un riferimento alla cache:
+    // elimina una possibile causa degli avvisi dopo il ripristino di Config.
+    // Per elenchi lunghi mantieni la convalida da intervallo.
+    const builder = SpreadsheetApp.newDataValidation();
+    if (valori.length <= 100) builder.requireValueInList(scritti, true);
+    else builder.requireValueInRange(rangeLista, true);
+    const regola = builder.setAllowInvalid(Boolean(allowInvalid)).build();
+    targetCell.setDataValidation(regola);
+    SpreadsheetApp.flush();
+    return rangeLista.getA1Notation();
+  } finally {
+    sheet.hideColumns(colIndex);
+  }
 }
 
 function escapeHtml_(testo) {

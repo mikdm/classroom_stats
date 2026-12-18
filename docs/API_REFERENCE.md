@@ -54,8 +54,8 @@ Le autorizzazioni sono gestite da Apps Script. Il manifest del repository specif
 |---|---|---|
 | `onOpen()` | Nessuno | Crea il menu personalizzato all'apertura. |
 | `inizializzaConfig()` | Nessuno | Crea o ripristina il foglio Config con i valori iniziali. |
-| `aggiornaElencoClassi()` | Nessuno | Popola il menu a tendina delle classi attive (B2) tramite cache Y. |
-| `caricaArgomentiClasse()` | Nessuno | Popola i topic della classe (B3) tramite cache Z. |
+| `aggiornaElencoClassi()` | Nessuno | Popola il menu delle classi attive (B2), conservando la lista in Y. |
+| `caricaArgomentiClasse()` | Nessuno | Popola il menu argomenti (B3), conservando la lista in Z. |
 | `generaStatisticheClasse()` | Nessuno | Recupera dati, calcola contatori e scrive i report. |
 | `creaBozzeEmailSottoSoglia()` | Nessuno | Chiama la procedura email in modalità BOZZA. |
 | `inviaEmailSottoSoglia()` | Nessuno | Chiama la procedura email in modalità INVIO, soggetta a quota e conferma. |
@@ -74,7 +74,7 @@ Il suffisso `_` indica una convenzione di denominazione per le funzioni di suppo
 | `leggiConfig_()` | Restituisce valori normalizzati: sheet, courseId, nomeCorsoFallback, filtri, date, dataInizioKey, dataFineKey, sogliaEmail, oggettoEmail, firmaEmail e flags. |
 | `getOrCreateConfigSheet_()` | Restituisce il foglio Config, creandolo se manca. |
 | `impostaValidazioneLista_(range, valori, allowInvalid)` | Imposta un menu di convalida sulla cella o intervallo. |
-| `impostaValidazioneDaColonna_(sheet, targetCell, colIndex, header, opzioni, allowInvalid)` | Scrive le opzioni in una colonna cache, la nasconde e restituisce l'intervallo A1. |
+| `impostaValidazioneDaColonna_(sheet, targetCell, colIndex, header, opzioni, allowInvalid)` | Rimuove la vecchia convalida, aggiorna e verifica la lista, imposta la selezione, installa la nuova regola diretta (fino a 100 voci) o da intervallo e nasconde la colonna; restituisce l'intervallo A1. |
 
 ### API e report
 

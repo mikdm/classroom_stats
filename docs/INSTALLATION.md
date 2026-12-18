@@ -108,3 +108,5 @@ node tests/email-id.test.cjs
 I servizi Google sono simulati: i test non inviano messaggi reali. Il workflow .github/workflows/tests.yml è predisposto per GitHub Actions dopo push, pull request o avvio manuale. Il file code.gs deve corrispondere al nome previsto dal workflow. Completare il collaudo manuale in una classe dimostrativa prima di usare dati effettivi.
 
 **Aggiornamento Performance:** sostituire solo il file code.gs nell'editor Apps Script, salvare e rieseguire la voce 4. Non ripristinare Config e non cancellare Registro_Notifiche. Il formato del report e il manifest sono invariati. Node.js è necessario soltanto agli sviluppatori per eseguire i test locali, non ai docenti.
+
+**Correzione Config:** dopo aver sostituito code.gs, provare la voce 2 senza cancellare Config. Per verificare il ripristino completo, prima salvare le impostazioni personali e poi eseguire 1 → 2 → 3. La voce 1 continua a ripristinare i parametri, come indicato nel menu.

@@ -48,4 +48,4 @@ Il riepilogo della nuova versione include anche il tempo impiegato nella scrittu
 node tests/email-id.test.cjs
 ```
 
-40 test, senza servizi Google reali. Il workflow già presente esegue la suite intera dopo push o pull request. Non si presume che la CI remota abbia avuto successo prima del push.
+40 test delle statistiche/API e 5 test dei menu Config (`node tests/config-dropdown.test.cjs`), senza servizi Google reali. Il workflow esegue entrambe le suite dopo push o pull request. Non si presume che la CI remota abbia avuto successo prima del push.

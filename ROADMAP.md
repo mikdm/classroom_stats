@@ -42,6 +42,13 @@
   - [x] Suite estesa a 40 test locali; confronto simulato fra le strategie.
   - [ ] Benchmark su classi reali e verifica di GitHub Actions dopo il push.
 
+## 🩹 Correzione Config — v1.2.1 proposta (oppure inclusa nella v1.2.0)
+
+- [x] Ricostruzione sicura dei menu a tendina dopo il ripristino di Config
+- [x] Convalida diretta per elenchi fino a 100 opzioni e fallback a intervallo per liste più lunghe
+- [x] Test automatici di ripristino, selezioni e cache (5 nuovi; totale 45)
+- [ ] Verifica del comportamento nell'interfaccia Google Sheets reale
+
 ## 🛠️ Evoluzioni tecniche (versione da definire)
 
 - [ ] Suddivisione del codice in moduli
