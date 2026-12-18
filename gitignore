@@ -1,0 +1,35 @@
+# Configurazioni locali di clasp (Google Apps Script)
+.clasp.json
+.clasprc.json
+.clasp.local.json
+
+# Segreti e credenziali
+.env
+.env.*
+!.env.example
+credentials.json
+client_secret*.json
+token.json
+tokens.json
+service-account*.json
+
+# Dipendenze e file generati da strumenti di sviluppo
+node_modules/
+coverage/
+dist/
+*.log
+*.tmp
+*.bak
+
+# Dati didattici privati e report esportati
+data/private/
+exports/
+reports/
+screenshots/private/
+
+# Sistema operativo e IDE
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*.local.json
