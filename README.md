@@ -8,6 +8,7 @@
 ![Google Sheets](https://img.shields.io/badge/Google%20Sheets-34A853?logo=googlesheets&logoColor=white)
 ![License](https://img.shields.io/badge/License-Non--Commercial-orange)
 ![Commercial Licensing](https://img.shields.io/badge/Commercial_Licensing-Available-blue)
+[![Tests](https://github.com/mikdm/classroom_stats/actions/workflows/tests.yml/badge.svg)](https://github.com/mikdm/classroom_stats/actions/workflows/tests.yml)
 
 <p align="center">
   <a href="#descrizione">Descrizione</a> •
